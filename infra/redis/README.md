@@ -58,8 +58,9 @@ units live on the host, not in this repo.
   ```
 
 - Sanity checks: `redis-cli INFO memory` should report
-  `maxmemory_policy:allkeys-lru`; `redis-cli --scan --pattern 'pf:*'` lists
-  live cache keys.
+  `maxmemory_policy:allkeys-lru`; `redis-cli CONFIG GET
+  stop-writes-on-bgsave-error` should report `no`; `redis-cli --scan --pattern
+  'pf:*'` lists live cache keys.
 - Memory usage and entry count:
 
   ```sh
