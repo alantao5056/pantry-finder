@@ -1,8 +1,11 @@
-import { randomBytes, scrypt } from 'crypto';
+import { createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../config/firebase';
+import { JWT_SECRET } from '../config/auth';
 import { UserDocument } from '../models/user.schema';
+import { sendVerificationEmail } from './email.service';
+import { VERIFY_CODE_TTL_MS, VERIFY_MAX_ATTEMPTS, VERIFY_RESEND_COOLDOWN_MS } from '../config/constants';
 
 const scryptAsync = promisify<string, string, number, Buffer>(scrypt);
 
@@ -12,6 +15,26 @@ const SCRYPT_KEYLEN = 64;
 type CreateUserResult =
   | { success: true; user: UserDocument }
   | { success: false; error: 'EMAIL_TAKEN' };
+
+export type SendCodeResult = 'sent' | 'cooldown' | 'not_needed';
+
+export type VerifyCodeResult = 'ok' | 'invalid' | 'expired' | 'too_many_attempts';
+
+const CLEAR_CODE_FIELDS = {
+  verificationCodeHash: FieldValue.delete(),
+  verificationCodeExpiresAt: FieldValue.delete(),
+  verificationCodeSentAt: FieldValue.delete(),
+  verificationAttempts: FieldValue.delete(),
+};
+
+function hashCode(email: string, code: string): string {
+  return createHmac('sha256', JWT_SECRET).update(`${email}:${code}`).digest('hex');
+}
+
+/** Whether re-registration may overwrite this account. */
+function isReplaceable(user: UserDocument): boolean {
+  return user.emailVerified !== true && !!user.passwordHash && !user.googleId && !user.microsoftId;
+}
 
 type VerifyUserResult =
   | { success: true; user: UserDocument }
@@ -91,16 +114,77 @@ export class UserService {
       updatedAt: now,
     };
 
+    const created = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(docRef);
+      if (snap.exists && !isReplaceable(snap.data() as UserDocument)) return false;
+      tx.set(docRef, user);
+      return true;
+    });
+
+    if (!created) {
+      return { success: false, error: 'EMAIL_TAKEN' };
+    }
+    return { success: true, user };
+  }
+
+  public async sendVerificationCode(email: string): Promise<SendCodeResult> {
+    const docRef = db.collection(USERS_COLLECTION).doc(email);
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+
+    const issued = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists) return null;
+      const user = snap.data() as UserDocument;
+      if (user.emailVerified === true || !user.passwordHash) return null;
+
+      const sentAt = user.verificationCodeSentAt?.toMillis() ?? 0;
+      if (Date.now() - sentAt < VERIFY_RESEND_COOLDOWN_MS) return 'cooldown' as const;
+
+      tx.update(docRef, {
+        verificationCodeHash: hashCode(email, code),
+        verificationCodeExpiresAt: Timestamp.fromMillis(Date.now() + VERIFY_CODE_TTL_MS),
+        verificationCodeSentAt: Timestamp.now(),
+        verificationAttempts: 0,
+      });
+      return user;
+    });
+
+    if (issued === null) return 'not_needed';
+    if (issued === 'cooldown') return 'cooldown';
+
     try {
-      await docRef.create(user);
-    } catch (err: any) {
-      if (err.code === 6) {
-        return { success: false, error: 'EMAIL_TAKEN' };
-      }
+      await sendVerificationEmail(email, issued.firstName, code);
+    } catch (err) {
+      // Allow an immediate retry.
+      await docRef.update({ verificationCodeSentAt: FieldValue.delete() });
       throw err;
     }
+    return 'sent';
+  }
 
-    return { success: true, user };
+  public async verifyEmailCode(email: string, code: string): Promise<VerifyCodeResult> {
+    const docRef = db.collection(USERS_COLLECTION).doc(email);
+
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists) return 'invalid';
+      const user = snap.data() as UserDocument;
+      if (user.emailVerified === true || !user.verificationCodeHash) return 'invalid';
+
+      const attempts = user.verificationAttempts ?? 0;
+      if (attempts >= VERIFY_MAX_ATTEMPTS) return 'too_many_attempts';
+      if ((user.verificationCodeExpiresAt?.toMillis() ?? 0) < Date.now()) return 'expired';
+
+      const expected = Buffer.from(user.verificationCodeHash, 'hex');
+      const actual = Buffer.from(hashCode(email, code), 'hex');
+      if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+        tx.update(docRef, { verificationAttempts: attempts + 1 });
+        return attempts + 1 >= VERIFY_MAX_ATTEMPTS ? 'too_many_attempts' : 'invalid';
+      }
+
+      tx.update(docRef, { emailVerified: true, updatedAt: Timestamp.now(), ...CLEAR_CODE_FIELDS });
+      return 'ok';
+    });
   }
 
   public async findOrCreateGoogleUser(profile: GoogleProfile): Promise<UserDocument> {

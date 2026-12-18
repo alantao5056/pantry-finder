@@ -27,6 +27,28 @@ interface RegisterBody {
   password?: unknown;
 }
 
+interface VerifyEmailBody {
+  email?: unknown;
+  code?: unknown;
+}
+
+interface ResendVerificationBody {
+  email?: unknown;
+}
+
+const NOT_VERIFIED_MESSAGE = 'Please verify your email. We sent a 6-digit code to your inbox.';
+
+const VERIFY_ERRORS = {
+  invalid: 'That code is incorrect.',
+  expired: 'That code has expired. Request a new one.',
+  too_many_attempts: 'Too many incorrect attempts. Request a new code.',
+} as const;
+
+function setSession(res: Response, email: string): void {
+  const token = jwt.sign({ sub: email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  res.cookie(COOKIE_NAME, token, cookieOptions());
+}
+
 interface GoogleLoginBody {
   idToken?: unknown;
 }
@@ -109,7 +131,8 @@ export class AuthController {
       return;
     }
 
-    res.status(201).json({ ok: true });
+    await this.userService.sendVerificationCode(email);
+    res.status(201).json({ ok: true, verificationRequired: true });
   }
 
 
@@ -128,8 +151,45 @@ export class AuthController {
       return;
     }
 
-    const token = jwt.sign({ sub: email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
-    res.cookie(COOKIE_NAME, token, cookieOptions());
+    if (result.user.emailVerified !== true) {
+      // On cooldown the last code still works.
+      await this.userService.sendVerificationCode(email);
+      res.status(403).json({ error: NOT_VERIFIED_MESSAGE, reason: 'EMAIL_NOT_VERIFIED' });
+      return;
+    }
+
+    setSession(res, email);
+    res.status(200).json({ ok: true });
+  }
+
+  public async verifyEmail(req: Request<{}, {}, VerifyEmailBody>, res: Response): Promise<void> {
+    const { email, code } = req.body ?? {};
+
+    if (typeof email !== 'string' || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
+      res.status(400).json({ error: 'Enter the 6-digit code from your email.' });
+      return;
+    }
+
+    const result = await this.userService.verifyEmailCode(email, code);
+    if (result !== 'ok') {
+      res.status(400).json({ error: VERIFY_ERRORS[result], reason: result });
+      return;
+    }
+
+    setSession(res, email);
+    res.status(200).json({ ok: true });
+  }
+
+  public async resendVerification(req: Request<{}, {}, ResendVerificationBody>, res: Response): Promise<void> {
+    const { email } = req.body ?? {};
+
+    if (typeof email !== 'string') {
+      res.status(400).json({ error: 'email is required.' });
+      return;
+    }
+
+    // Always 200: don't reveal which emails exist.
+    await this.userService.sendVerificationCode(email);
     res.status(200).json({ ok: true });
   }
 
@@ -163,8 +223,7 @@ export class AuthController {
       picture: payload.picture,
     });
 
-    const token = jwt.sign({ sub: user.email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
-    res.cookie(COOKIE_NAME, token, cookieOptions());
+    setSession(res, user.email);
     res.status(200).json({ ok: true });
   }
 
@@ -212,8 +271,7 @@ export class AuthController {
       microsoftId,
     });
 
-    const token = jwt.sign({ sub: user.email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
-    res.cookie(COOKIE_NAME, token, cookieOptions());
+    setSession(res, user.email);
     res.status(200).json({ ok: true });
   }
 

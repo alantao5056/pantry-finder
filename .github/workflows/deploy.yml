@@ -37,12 +37,13 @@ jobs:
           username: ${{ secrets.REMOTE_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           # Copy the built output, package.json, and lockfile.
+          # apps/api/templates: email templates read at runtime.
           # packages/shared/dist is required at runtime by the API, which ships
           # raw dist and require()s @pantry-finder/shared/logging (the web app
           # bundles shared into .output, so it doesn't need it shipped).
           # tools/crawler/dist is the crawler worker that executes runs
           # started from the admin.
-          source: "package.json,package-lock.json,apps/api/dist,apps/api/package.json,apps/api/package-lock.json,apps/web/.output,apps/web/package.json,apps/web/package-lock.json,apps/admin/.output,apps/admin/package.json,packages/shared/dist,packages/shared/package.json,tools/crawler/dist,tools/crawler/package.json"
+          source: "package.json,package-lock.json,apps/api/dist,apps/api/templates,apps/api/package.json,apps/api/package-lock.json,apps/web/.output,apps/web/package.json,apps/web/package-lock.json,apps/admin/.output,apps/admin/package.json,packages/shared/dist,packages/shared/package.json,tools/crawler/dist,tools/crawler/package.json"
           target: ${{ secrets.REMOTE_TARGET }}
 
       - name: Install Production Dependencies & Restart REST API, Web App and Admin
@@ -68,6 +69,7 @@ jobs:
             GA_MEASUREMENT_ID=${{ secrets.GA_MEASUREMENT_ID }}
             GA_API_SECRET=${{ secrets.GA_API_SECRET }}
             REDIS_URL=redis://127.0.0.1:6379
+            RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
             EOF
 
             cd ${{ secrets.REMOTE_TARGET }}/apps/web

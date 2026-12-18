@@ -17,6 +17,13 @@ export interface UserDocument {
   // Grants access to the admin site (apps/admin) via requireAdmin. Set by hand
   // in Firestore — deliberately no API or UI writes it.
   role?: 'admin';
+  // Password sign-in only. Missing = unverified.
+  emailVerified?: boolean;
+  // Pending code, stored as an HMAC.
+  verificationCodeHash?: string;
+  verificationCodeExpiresAt?: Timestamp;
+  verificationCodeSentAt?: Timestamp;
+  verificationAttempts?: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

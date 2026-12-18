@@ -15,6 +15,10 @@ import {
   BROWSE_BURST_WINDOW_MS,
   BROWSE_HOURLY_LIMIT,
   BROWSE_HOURLY_WINDOW_MS,
+  VERIFY_SEND_LIMIT,
+  VERIFY_SEND_WINDOW_MS,
+  VERIFY_CHECK_LIMIT,
+  VERIFY_CHECK_WINDOW_MS,
 } from '../config/constants';
 
 const limiter = createRateLimiter();
@@ -238,3 +242,39 @@ export async function rateLimitBrowse(
 
   next();
 }
+
+function perIpLimit(name: string, limit: number, windowMs: number) {
+  return async (req: AuthedRequest, res: Response, next: NextFunction): Promise<void> => {
+    if (!req.ip) {
+      next();
+      return;
+    }
+
+    let result;
+    try {
+      result = await limiter.consume(`${name}:ip:${req.ip}`, limit, windowMs);
+    } catch (err) {
+      console.error(`${name} rate limit check failed, allowing request:`, err);
+      next();
+      return;
+    }
+
+    if (!result.allowed) {
+      const retryAfterSec = Math.ceil(result.retryAfterMs / 1000);
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({
+        error: 'Too many attempts. Please try again later.',
+        retryAfter: retryAfterSec,
+      });
+      return;
+    }
+
+    next();
+  };
+}
+
+/** Per-IP limit on sending codes. Fails open. */
+export const rateLimitVerifySend = perIpLimit('verify-send', VERIFY_SEND_LIMIT, VERIFY_SEND_WINDOW_MS);
+
+/** Per-IP limit on checking codes. Fails open. */
+export const rateLimitVerifyCheck = perIpLimit('verify-check', VERIFY_CHECK_LIMIT, VERIFY_CHECK_WINDOW_MS);

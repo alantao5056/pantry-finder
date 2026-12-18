@@ -14,13 +14,80 @@ const error = ref<string | null>(null)
 const submitting = ref(false)
 const showPassword = ref(false)
 const googleBtn = ref<HTMLElement | null>(null)
+// 'verify': entering the emailed code.
+const step = ref<'form' | 'verify'>('form')
+const code = ref('')
+const notice = ref<string | null>(null)
+const resendIn = ref(0)
+let resendTimer: ReturnType<typeof setInterval> | null = null
+
+const RESEND_COOLDOWN_SEC = 60
 
 const submitLabel = computed(() => {
+  if (step.value === 'verify') return submitting.value ? 'Verifying…' : 'Verify'
   if (submitting.value) {
     return tab.value === 'login' ? 'Signing in…' : 'Creating account…'
   }
   return tab.value === 'login' ? 'Sign In' : 'Create Account'
 })
+
+const heading = computed(() => {
+  if (step.value === 'verify') return 'Check your email'
+  return tab.value === 'login' ? 'Welcome back' : 'Join the community'
+})
+
+const subheading = computed(() => {
+  if (step.value === 'verify') return `Enter the 6-digit code we sent to ${email.value}`
+  return tab.value === 'login' ? 'Sign in to save pantries & leave reviews' : 'Free forever, no strings attached'
+})
+
+function stopResendTimer() {
+  if (resendTimer) clearInterval(resendTimer)
+  resendTimer = null
+}
+
+function startResendTimer() {
+  stopResendTimer()
+  resendIn.value = RESEND_COOLDOWN_SEC
+  resendTimer = setInterval(() => {
+    resendIn.value -= 1
+    if (resendIn.value <= 0) stopResendTimer()
+  }, 1000)
+}
+
+function enterVerifyStep() {
+  step.value = 'verify'
+  code.value = ''
+  error.value = null
+  notice.value = null
+  startResendTimer()
+}
+
+function backToForm() {
+  step.value = 'form'
+  code.value = ''
+  error.value = null
+  notice.value = null
+  stopResendTimer()
+}
+
+async function onResend() {
+  if (resendIn.value > 0) return
+  error.value = null
+  try {
+    await api('/auth/resend-verification', { method: 'POST', body: { email: email.value } })
+    notice.value = 'A new code is on its way.'
+    startResendTimer()
+  } catch (err: any) {
+    error.value = err?.data?.error ?? 'Could not resend the code'
+  }
+}
+
+async function onSignedIn() {
+  close()
+  await fetchMe()
+  await fetchHearts()
+}
 
 function resetForm() {
   email.value = ''
@@ -30,6 +97,10 @@ function resetForm() {
   error.value = null
   submitting.value = false
   showPassword.value = false
+  step.value = 'form'
+  code.value = ''
+  notice.value = null
+  stopResendTimer()
 }
 
 function switchTab(next: 'login' | 'register') {
@@ -48,9 +119,7 @@ async function onGoogleCredential(idToken: string) {
   submitting.value = true
   try {
     await api('/auth/google', { method: 'POST', body: { idToken } })
-    close()
-    await fetchMe()
-    await fetchHearts()
+    await onSignedIn()
   } catch (err: any) {
     error.value = err?.data?.error ?? 'Google sign-in failed'
   } finally {
@@ -65,9 +134,7 @@ async function onMicrosoftClick() {
     const idToken = await microsoftSignIn()
     if (!idToken) return
     await api('/auth/microsoft', { method: 'POST', body: { idToken } })
-    close()
-    await fetchMe()
-    await fetchHearts()
+    await onSignedIn()
   } catch (err: any) {
     error.value = err?.data?.error ?? 'Microsoft sign-in failed'
   } finally {
@@ -98,20 +165,26 @@ onMounted(() => {
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
+  stopResendTimer()
 })
 
 async function onSubmit() {
   error.value = null
+  notice.value = null
   submitting.value = true
   try {
-    if (tab.value === 'login') {
+    if (step.value === 'verify') {
+      await api('/auth/verify-email', {
+        method: 'POST',
+        body: { email: email.value, code: code.value },
+      })
+      await onSignedIn()
+    } else if (tab.value === 'login') {
       await api('/auth/login', {
         method: 'POST',
         body: { email: email.value, password: password.value },
       })
-      close()
-      await fetchMe()
-      await fetchHearts()
+      await onSignedIn()
     } else {
       await api('/auth/register', {
         method: 'POST',
@@ -122,16 +195,15 @@ async function onSubmit() {
           password: password.value,
         },
       })
-      await api('/auth/login', {
-        method: 'POST',
-        body: { email: email.value, password: password.value },
-      })
-      close()
-      await fetchMe()
-      await fetchHearts()
+      enterVerifyStep()
     }
   } catch (err: any) {
-    error.value = err?.data?.error ?? (tab.value === 'login' ? 'Login failed' : 'Registration failed')
+    if (err?.data?.reason === 'EMAIL_NOT_VERIFIED') {
+      enterVerifyStep()
+      return
+    }
+    const fallback = step.value === 'verify' ? 'Verification failed' : tab.value === 'login' ? 'Login failed' : 'Registration failed'
+    error.value = err?.data?.error ?? fallback
   } finally {
     submitting.value = false
   }
@@ -160,16 +232,16 @@ async function onSubmit() {
             <img src="/logo.png" alt="PantryFinder logo" class="w-16 h-16 object-contain shrink-0" />
             <div>
               <h2 class="font-semibold text-[22px] mb-1.5" style="color: var(--text-dark);">
-                {{ tab === 'login' ? 'Welcome back' : 'Join the community' }}
+                {{ heading }}
               </h2>
               <p class="text-[14px]" style="color: var(--text-soft);">
-                {{ tab === 'login' ? 'Sign in to save pantries & leave reviews' : 'Free forever, no strings attached' }}
+                {{ subheading }}
               </p>
             </div>
           </div>
 
           <!-- Social sign-in -->
-          <template v-if="googleEnabled || microsoftEnabled">
+          <template v-if="step === 'form' && (googleEnabled || microsoftEnabled)">
             <div class="flex flex-col gap-2.5">
               <div v-if="googleEnabled" ref="googleBtn" class="flex justify-center [color-scheme:light]" />
               <button
@@ -193,7 +265,20 @@ async function onSubmit() {
 
           <!-- Form -->
           <form class="flex flex-col gap-3" @submit.prevent="onSubmit">
-            <template v-if="tab === 'register'">
+            <input
+              v-if="step === 'verify'"
+              v-model="code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              required
+              placeholder="6-digit code"
+              class="form-input text-center tracking-[0.4em]"
+            />
+
+            <template v-if="step === 'form' && tab === 'register'">
               <input
                 v-model="firstName"
                 type="text"
@@ -212,35 +297,39 @@ async function onSubmit() {
               />
             </template>
 
-            <input
-              v-model="email"
-              type="email"
-              autocomplete="email"
-              required
-              placeholder="Email address"
-              class="form-input"
-            />
-
-            <div class="relative">
+            <template v-if="step === 'form'">
               <input
-                v-model="password"
-                :type="showPassword ? 'text' : 'password'"
-                :autocomplete="tab === 'login' ? 'current-password' : 'new-password'"
+                v-model="email"
+                type="email"
+                autocomplete="email"
                 required
-                :placeholder="tab === 'login' ? 'Password' : 'Create a password'"
-                class="form-input pr-11"
+                placeholder="Email address"
+                class="form-input"
               />
-              <button
-                type="button"
-                :aria-label="showPassword ? 'Hide password' : 'Show password'"
-                :aria-pressed="showPassword"
-                tabindex="-1"
-                class="btn-icon absolute inset-y-0 right-0 px-3"
-                @click="showPassword = !showPassword"
-              >
-                <UIcon :name="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'" class="size-[18px]" />
-              </button>
-            </div>
+
+              <div class="relative">
+                <input
+                  v-model="password"
+                  :type="showPassword ? 'text' : 'password'"
+                  :autocomplete="tab === 'login' ? 'current-password' : 'new-password'"
+                  required
+                  :placeholder="tab === 'login' ? 'Password' : 'Create a password'"
+                  class="form-input pr-11"
+                />
+                <button
+                  type="button"
+                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                  :aria-pressed="showPassword"
+                  tabindex="-1"
+                  class="btn-icon absolute inset-y-0 right-0 px-3"
+                  @click="showPassword = !showPassword"
+                >
+                  <UIcon :name="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'" class="size-[18px]" />
+                </button>
+              </div>
+            </template>
+
+            <p v-if="notice" class="text-sm text-gray-500">{{ notice }}</p>
 
             <p
               v-if="error"
@@ -255,7 +344,13 @@ async function onSubmit() {
           </form>
 
           <p class="text-center text-[13px] mt-5" style="color: var(--text-soft);">
-            <template v-if="tab === 'login'">
+            <template v-if="step === 'verify'">
+              <span v-if="resendIn > 0">Resend code in {{ resendIn }}s</span>
+              <a v-else href="#" class="btn-link-accent" @click.prevent="onResend">Resend code</a>
+              ·
+              <a href="#" class="btn-link-accent" @click.prevent="backToForm">Back</a>
+            </template>
+            <template v-else-if="tab === 'login'">
               No account?
               <a href="#" class="btn-link-accent" @click.prevent="switchTab('register')">Create one free →</a>
             </template>
