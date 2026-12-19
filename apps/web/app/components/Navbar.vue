@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui'
+
 const { show } = useAuthModal()
 const { user, isLoggedIn, initials, logout } = useAuth()
 const { fetchHearts } = useHearts()
@@ -7,6 +9,16 @@ const onLogout = async () => {
   await logout()
   await fetchHearts()
 }
+
+const fullName = computed(() =>
+  [user.value?.firstName, user.value?.lastName].filter(Boolean).join(' ')
+)
+
+const accountItems: DropdownMenuItem[][] = [
+  [{ type: 'label', slot: 'account' as const }],
+  [{ label: 'Contact Us', icon: 'i-lucide-mail', to: '/contact' }],
+  [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: onLogout }],
+]
 
 const navLinks = [
   { label: 'Find Pantries', href: '/search', type: 'route' as const },
@@ -48,30 +60,31 @@ const navLinks = [
 
       <!-- Auth -->
       <div class="flex items-center gap-2">
-        <template v-if="isLoggedIn">
-          <img
-            v-if="user?.picture"
-            :src="user.picture"
-            alt="Account"
-            referrerpolicy="no-referrer"
-            class="w-[34px] h-[34px] rounded-full object-cover"
-          />
-          <div
-            v-else
-            class="w-[34px] h-[34px] rounded-full flex items-center justify-center text-[12px] font-semibold"
-            style="background: var(--green-wash); color: var(--green-dark);"
-            aria-label="Account"
-          >{{ initials }}</div>
-          <button
-            type="button"
-            class="btn-icon p-2 hover:text-[var(--green-dark)]"
-            aria-label="Sign out"
-            title="Sign out"
-            @click="onLogout"
-          >
-            <UIcon name="i-lucide-log-out" class="size-[18px]" />
+        <UDropdownMenu
+          v-if="isLoggedIn"
+          :items="accountItems"
+          :modal="false"
+          :content="{ align: 'center' }"
+          :ui="{ content: 'account-menu' }"
+        >
+          <button type="button" class="account-trigger" aria-label="Account menu">
+            <img
+              v-if="user?.picture"
+              :src="user.picture"
+              alt=""
+              referrerpolicy="no-referrer"
+              class="w-full h-full object-cover"
+            />
+            <template v-else>{{ initials }}</template>
           </button>
-        </template>
+
+          <template #account>
+            <div class="min-w-0 font-normal">
+              <p v-if="fullName" class="truncate font-semibold">{{ fullName }}</p>
+              <p class="truncate text-xs text-muted">{{ user?.email }}</p>
+            </div>
+          </template>
+        </UDropdownMenu>
 
         <template v-else>
           <button

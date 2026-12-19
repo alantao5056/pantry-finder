@@ -216,6 +216,42 @@ button:not(:disabled),
   }
   .btn-icon:hover { color: var(--text-dark); }
 
+  /* Navbar avatar button and its dropdown. */
+  .account-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    overflow: hidden;
+    background: var(--green-wash);
+    color: var(--green-dark);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: box-shadow 0.2s ease;
+  }
+  .account-trigger:hover,
+  .account-trigger:focus-visible,
+  .account-trigger[data-state="open"] {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--green-border);
+  }
+
+  /* Nuxt UI follows the OS dark mode; the site is light only. */
+  .account-menu {
+    --ui-bg: white;
+    --ui-bg-elevated: var(--surface-muted);
+    --ui-border: var(--border-soft);
+    --ui-text: var(--text-mid);
+    --ui-text-highlighted: var(--text-dark);
+    --ui-text-muted: var(--text-soft);
+    --ui-text-dimmed: var(--text-soft);
+    width: 240px;
+    z-index: 1100; /* above Leaflet panes */
+  }
+
   .btn-link-accent {
     color: var(--green-dark);
     font-weight: 600;
