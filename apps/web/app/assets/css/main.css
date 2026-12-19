@@ -436,6 +436,24 @@ button:not(:disabled),
     border-bottom: 1px solid var(--border-soft);
   }
 
+  /* Account Settings. */
+  .account-heading {
+    margin-bottom: 20px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-dark);
+  }
+  .account-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .account-saved {
+    font-size: 14px;
+    color: var(--open-text);
+  }
+
   /* Toggleable pill for the Food / Services checkbox groups. `.is-checked`
      flips to the shared selected state. */
   .check-pill {

@@ -16,6 +16,7 @@ const fullName = computed(() =>
 
 const accountItems: DropdownMenuItem[][] = [
   [{ type: 'label', slot: 'account' as const }],
+  [{ label: 'Account Settings', icon: 'i-lucide-settings', to: '/account' }],
   [{ label: 'Contact Us', icon: 'i-lucide-mail', to: '/contact' }],
   [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: onLogout }],
 ]

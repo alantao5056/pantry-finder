@@ -41,8 +41,20 @@ export class CachedUserService {
     return this.inner.sendVerificationCode(email);
   }
 
-  public verifyEmailCode(email: string, code: string) {
-    return this.inner.verifyEmailCode(email, code);
+  public async verifyEmailCode(email: string, code: string) {
+    const result = await this.inner.verifyEmailCode(email, code);
+    if (result === 'ok') await this.profileCache.delete(email);
+    return result;
+  }
+
+  public async updateName(email: string, firstName: string, lastName: string) {
+    const profile = await this.inner.updateName(email, firstName, lastName);
+    await this.profileCache.delete(email);
+    return profile;
+  }
+
+  public changePassword(email: string, currentPassword: string, newPassword: string) {
+    return this.inner.changePassword(email, currentPassword, newPassword);
   }
 
   public async findOrCreateGoogleUser(profile: GoogleProfile) {

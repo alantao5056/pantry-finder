@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PASSWORD_MAX, PASSWORD_MIN } from '@pantry-finder/shared'
+
 const api = useApi()
 const { open, tab, hide } = useAuthModal()
 const { fetchMe } = useAuth()
@@ -313,7 +315,9 @@ async function onSubmit() {
                   :type="showPassword ? 'text' : 'password'"
                   :autocomplete="tab === 'login' ? 'current-password' : 'new-password'"
                   required
-                  :placeholder="tab === 'login' ? 'Password' : 'Create a password'"
+                  :minlength="tab === 'register' ? PASSWORD_MIN : undefined"
+                  :maxlength="tab === 'register' ? PASSWORD_MAX : undefined"
+                  :placeholder="tab === 'login' ? 'Password' : `Create a password (${PASSWORD_MIN}+ characters)`"
                   class="form-input pr-11"
                 />
                 <button

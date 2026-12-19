@@ -18,6 +18,8 @@ type CreateUserResult =
 
 export type SendCodeResult = 'sent' | 'cooldown' | 'not_needed';
 
+export type ChangePasswordResult = 'ok' | 'wrong_password' | 'no_password';
+
 export type VerifyCodeResult = 'ok' | 'invalid' | 'expired' | 'too_many_attempts';
 
 const CLEAR_CODE_FIELDS = {
@@ -29,6 +31,33 @@ const CLEAR_CODE_FIELDS = {
 
 function hashCode(email: string, code: string): string {
   return createHmac('sha256', JWT_SECRET).update(`${email}:${code}`).digest('hex');
+}
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16).toString('hex');
+  const hash = await scryptAsync(password, salt, SCRYPT_KEYLEN);
+  return `${salt}:${hash.toString('hex')}`;
+}
+
+async function passwordMatches(password: string, passwordHash: string): Promise<boolean> {
+  const [salt, storedHex] = passwordHash.split(':');
+  const stored = Buffer.from(storedHex, 'hex');
+  const hash = await scryptAsync(password, salt, SCRYPT_KEYLEN);
+  return stored.length === hash.length && timingSafeEqual(stored, hash);
+}
+
+function hasUsablePassword(user: UserDocument): boolean {
+  return !!user.passwordHash && user.emailVerified === true;
+}
+
+function toProfile(user: UserDocument): UserProfile {
+  return {
+    email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    picture: user.picture,
+    hasPassword: hasUsablePassword(user),
+  };
 }
 
 /** Whether re-registration may overwrite this account. */
@@ -45,6 +74,7 @@ export interface UserProfile {
   firstName: string;
   lastName: string;
   picture?: string;
+  hasPassword: boolean;
 }
 
 export interface GoogleProfile {
@@ -71,8 +101,31 @@ export class UserService {
 
   public async getUserProfile(email: string): Promise<UserProfile | null> {
     const user = await this.getUserByEmail(email);
+    return user ? toProfile(user) : null;
+  }
+
+  public async updateName(email: string, firstName: string, lastName: string): Promise<UserProfile | null> {
+    const user = await this.getUserByEmail(email);
     if (!user) return null;
-    return { email: user.email, firstName: user.firstName, lastName: user.lastName, picture: user.picture };
+    const updates = { firstName, lastName, updatedAt: Timestamp.now() };
+    await db.collection(USERS_COLLECTION).doc(email).update(updates);
+    return toProfile({ ...user, ...updates });
+  }
+
+  public async changePassword(
+    email: string,
+    currentPassword: string,
+    newPassword: string
+  ): Promise<ChangePasswordResult> {
+    const user = await this.getUserByEmail(email);
+    if (!user?.passwordHash || !hasUsablePassword(user)) return 'no_password';
+    if (!(await passwordMatches(currentPassword, user.passwordHash))) return 'wrong_password';
+
+    await db.collection(USERS_COLLECTION).doc(email).update({
+      passwordHash: await hashPassword(newPassword),
+      updatedAt: Timestamp.now(),
+    });
+    return 'ok';
   }
 
   /** Always reads Firestore (never cached) so revoking admin takes effect immediately. */
@@ -87,10 +140,7 @@ export class UserService {
       return { success: false };
     }
 
-    const [salt, storedHex] = user.passwordHash.split(':');
-    const hash = await scryptAsync(password, salt, SCRYPT_KEYLEN);
-
-    if (hash.toString('hex') !== storedHex) {
+    if (!(await passwordMatches(password, user.passwordHash))) {
       return { success: false };
     }
 
@@ -98,10 +148,7 @@ export class UserService {
   }
 
   public async createUser(email: string, firstName: string, lastName: string, password: string): Promise<CreateUserResult> {
-    const salt = randomBytes(16).toString('hex');
-    const hash = await scryptAsync(password, salt, SCRYPT_KEYLEN);
-    const passwordHash = `${salt}:${hash.toString('hex')}`;
-
+    const passwordHash = await hashPassword(password);
     const now = Timestamp.now();
     const docRef = db.collection(USERS_COLLECTION).doc(email);
 

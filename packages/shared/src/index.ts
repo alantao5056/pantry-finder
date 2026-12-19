@@ -8,6 +8,7 @@ export * from './crawl.js';
 export * from './edit-targets.js';
 export * from './cache-keys.js';
 export * from './contact.js';
+export * from './account.js';
 // NOTE: ./logging and ./firestore are intentionally NOT re-exported here — they
 // are server-only (pull in @google-cloud/logging / firebase-admin). Import them
 // via '@pantry-finder/shared/logging' and '@pantry-finder/shared/firestore'.

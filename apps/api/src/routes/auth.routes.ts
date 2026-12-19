@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { AuthController } from '../controllers/auth.controller';
 import { requireAuth } from '../middleware/auth.middleware';
-import { rateLimitVerifyCheck, rateLimitVerifySend } from '../middleware/rateLimit.middleware';
+import { rateLimitPasswordChange, rateLimitVerifyCheck, rateLimitVerifySend } from '../middleware/rateLimit.middleware';
 
 const router = Router();
 const authController = new AuthController();
@@ -14,5 +14,7 @@ router.post('/google', authController.googleLogin.bind(authController));
 router.post('/microsoft', authController.microsoftLogin.bind(authController));
 router.post('/logout', authController.logout.bind(authController));
 router.get('/me', requireAuth, authController.me.bind(authController));
+router.patch('/me', requireAuth, authController.updateMe.bind(authController));
+router.post('/change-password', requireAuth, rateLimitPasswordChange, authController.changePassword.bind(authController));
 
 export default router;

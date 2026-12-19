@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import jwt, { JwtHeader, SigningKeyCallback } from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import { JwksClient } from 'jwks-rsa';
+import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@pantry-finder/shared';
 import {
   COOKIE_NAME,
   GOOGLE_CLIENT_ID,
@@ -14,6 +15,7 @@ import {
 import { UserService } from '../services/user.service';
 import { CachedUserService } from '../services/cached-user.service';
 import { AuthedRequest } from '../middleware/auth.middleware';
+import { str } from '../utils/validation.util';
 
 interface LoginBody {
   email?: unknown;
@@ -38,11 +40,23 @@ interface ResendVerificationBody {
 
 const NOT_VERIFIED_MESSAGE = 'Please verify your email. We sent a 6-digit code to your inbox.';
 
+// Sent as 400: the web treats 401 as signed out.
+const CHANGE_PASSWORD_ERRORS = {
+  wrong_password: 'Your current password is incorrect.',
+  no_password: "This account doesn't have a password.",
+} as const;
+
 const VERIFY_ERRORS = {
   invalid: 'That code is incorrect.',
   expired: 'That code has expired. Request a new one.',
   too_many_attempts: 'Too many incorrect attempts. Request a new code.',
 } as const;
+
+const PASSWORD_LENGTH_MESSAGE = `Password must be ${PASSWORD_MIN}–${PASSWORD_MAX} characters.`;
+
+function isValidNewPassword(password: string): boolean {
+  return password.length >= PASSWORD_MIN && password.length <= PASSWORD_MAX;
+}
 
 function setSession(res: Response, email: string): void {
   const token = jwt.sign({ sub: email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
@@ -117,6 +131,11 @@ export class AuthController {
       typeof password !== 'string'
     ) {
       res.status(400).json({ error: 'email, firstName, lastName, and password are required.' });
+      return;
+    }
+
+    if (!isValidNewPassword(password)) {
+      res.status(400).json({ error: PASSWORD_LENGTH_MESSAGE });
       return;
     }
 
@@ -294,5 +313,43 @@ export class AuthController {
     }
 
     res.status(200).json(profile);
+  }
+
+  public async updateMe(req: AuthedRequest, res: Response): Promise<void> {
+    const firstName = str(req.body?.firstName, NAME_MAX);
+    const lastName = str(req.body?.lastName, NAME_MAX);
+    if (!firstName || !lastName) {
+      res.status(400).json({ error: 'First and last name are required.' });
+      return;
+    }
+
+    const profile = await this.userService.updateName(req.user!.sub, firstName, lastName);
+    if (!profile) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    res.status(200).json(profile);
+  }
+
+  public async changePassword(req: AuthedRequest, res: Response): Promise<void> {
+    const { currentPassword, newPassword } = (req.body ?? {}) as Record<string, unknown>;
+
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+      res.status(400).json({ error: 'Current and new passwords are required.' });
+      return;
+    }
+    if (!isValidNewPassword(newPassword)) {
+      res.status(400).json({ error: PASSWORD_LENGTH_MESSAGE });
+      return;
+    }
+
+    const result = await this.userService.changePassword(req.user!.sub, currentPassword, newPassword);
+    if (result !== 'ok') {
+      res.status(400).json({ error: CHANGE_PASSWORD_ERRORS[result], reason: result });
+      return;
+    }
+
+    res.status(200).json({ ok: true });
   }
 }

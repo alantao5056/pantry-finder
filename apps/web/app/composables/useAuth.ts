@@ -3,6 +3,7 @@ export interface AuthUser {
   firstName: string
   lastName: string
   picture?: string
+  hasPassword: boolean
 }
 
 export const useAuth = () => {
@@ -25,6 +26,13 @@ export const useAuth = () => {
     }
   }
 
+  const updateName = async (firstName: string, lastName: string) => {
+    user.value = await api<AuthUser>('/auth/me', { method: 'PATCH', body: { firstName, lastName } })
+  }
+
+  const changePassword = (currentPassword: string, newPassword: string) =>
+    api('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } })
+
   const isLoggedIn = computed(() => user.value !== null)
 
   const initials = computed(() => {
@@ -35,5 +43,5 @@ export const useAuth = () => {
     return (first + last).toUpperCase() || u.email[0]?.toUpperCase() || '?'
   })
 
-  return { user, isLoggedIn, initials, fetchMe, logout }
+  return { user, isLoggedIn, initials, fetchMe, logout, updateName, changePassword }
 }

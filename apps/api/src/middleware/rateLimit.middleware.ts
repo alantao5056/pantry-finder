@@ -19,6 +19,8 @@ import {
   VERIFY_SEND_WINDOW_MS,
   VERIFY_CHECK_LIMIT,
   VERIFY_CHECK_WINDOW_MS,
+  PASSWORD_CHANGE_LIMIT,
+  PASSWORD_CHANGE_WINDOW_MS,
 } from '../config/constants';
 
 const limiter = createRateLimiter();
@@ -243,16 +245,22 @@ export async function rateLimitBrowse(
   next();
 }
 
-function perIpLimit(name: string, limit: number, windowMs: number) {
+function attemptLimit(
+  name: string,
+  keyOf: (req: AuthedRequest) => string | null,
+  limit: number,
+  windowMs: number
+) {
   return async (req: AuthedRequest, res: Response, next: NextFunction): Promise<void> => {
-    if (!req.ip) {
+    const key = keyOf(req);
+    if (!key) {
       next();
       return;
     }
 
     let result;
     try {
-      result = await limiter.consume(`${name}:ip:${req.ip}`, limit, windowMs);
+      result = await limiter.consume(`${name}:${key}`, limit, windowMs);
     } catch (err) {
       console.error(`${name} rate limit check failed, allowing request:`, err);
       next();
@@ -273,8 +281,18 @@ function perIpLimit(name: string, limit: number, windowMs: number) {
   };
 }
 
+const byIp = (req: AuthedRequest) => (req.ip ? `ip:${req.ip}` : null);
+const byUser = (req: AuthedRequest) => (req.user?.sub ? `user:${req.user.sub}` : null);
+
 /** Per-IP limit on sending codes. Fails open. */
-export const rateLimitVerifySend = perIpLimit('verify-send', VERIFY_SEND_LIMIT, VERIFY_SEND_WINDOW_MS);
+export const rateLimitVerifySend = attemptLimit('verify-send', byIp, VERIFY_SEND_LIMIT, VERIFY_SEND_WINDOW_MS);
 
 /** Per-IP limit on checking codes. Fails open. */
-export const rateLimitVerifyCheck = perIpLimit('verify-check', VERIFY_CHECK_LIMIT, VERIFY_CHECK_WINDOW_MS);
+export const rateLimitVerifyCheck = attemptLimit('verify-check', byIp, VERIFY_CHECK_LIMIT, VERIFY_CHECK_WINDOW_MS);
+
+export const rateLimitPasswordChange = attemptLimit(
+  'password-change',
+  byUser,
+  PASSWORD_CHANGE_LIMIT,
+  PASSWORD_CHANGE_WINDOW_MS
+);
