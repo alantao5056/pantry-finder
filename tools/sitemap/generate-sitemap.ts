@@ -25,7 +25,7 @@
  * Credentials & config come from those .env files (see .env.example) or env:
  *   FIREBASE_SERVICE_ACCOUNT_PATH  path to a service-account JSON, or
  *   FIREBASE_SERVICE_ACCOUNT_JSON  base64-encoded service-account JSON
- *   SITE_URL                       origin for the URLs (default https://pantryfinder.org)
+ *   SITE_URL                       origin for the URLs (required)
  *   SITEMAP_OUT                    output path (default tools/sitemap/sitemap.xml)
  * A service-account JSON path may also be passed as the first CLI argument.
  */
@@ -46,7 +46,16 @@ import {
 const here = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(here, '.env') });
 
-const SITE_URL = (process.env.SITE_URL || 'https://pantryfinder.org').replace(/\/+$/, '');
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    console.error(`Missing required env var: ${name}`);
+    process.exit(1);
+  }
+  return value;
+}
+
+const SITE_URL = requireEnv('SITE_URL').replace(/\/+$/, '');
 const OUT_PATH = process.env.SITEMAP_OUT
   ? path.resolve(process.env.SITEMAP_OUT)
   : path.join(here, 'sitemap.xml');

@@ -1,11 +1,11 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { Resend } from 'resend';
+import { WEB_URL } from '../config/app-urls';
 
 const API_KEY = process.env.RESEND_API_KEY;
 const FROM = process.env.EMAIL_FROM || 'PantryFinder <noreply@pantryfinder.org>';
 const IS_PROD = process.env.NODE_ENV === 'production';
-const SITE_URL = IS_PROD ? 'https://pantryfinder.org' : 'http://localhost:3000';
 
 if (IS_PROD && !API_KEY) {
   throw new Error('Missing required env var: RESEND_API_KEY');
@@ -56,7 +56,7 @@ export async function sendVerificationEmail(to: string, firstName: string, code:
 
 export async function sendPasswordResetEmail(to: string, firstName: string, token: string): Promise<void> {
   // Fragments stay out of server logs.
-  const link = `${SITE_URL}/reset-password#token=${token}`;
+  const link = `${WEB_URL}/reset-password#token=${token}`;
   if (!resend) {
     console.log(`[email] password reset link for ${to}: ${link}`);
     return;

@@ -11,15 +11,14 @@ import contactRoutes from './routes/contact.routes';
 import { trackApiUsage } from './middleware/analytics.middleware';
 import { requestLog } from './middleware/requestLog.middleware';
 import { closeRedis } from './cache/redisClient';
+import { ADMIN_URL, WEB_URL } from './config/app-urls';
 
 const app = express();
 app.set('trust proxy', 'loopback');
 const port = process.env.PORT || 8080;
 
 // The public site and the admin site (apps/admin).
-const allowedOrigins = process.env.NODE_ENV === 'production'
-  ? ['https://pantryfinder.org', 'https://admin.pantryfinder.org']
-  : ['http://localhost:3000', 'http://localhost:3002'];
+const allowedOrigins = [WEB_URL, ADMIN_URL];
 
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());

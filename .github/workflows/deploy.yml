@@ -75,7 +75,6 @@ jobs:
             cd ${{ secrets.REMOTE_TARGET }}/apps/web
 
             cat > .env.production << 'EOF'
-            NUXT_PUBLIC_API_BASE=${{ secrets.NUXT_PUBLIC_API_BASE }}
             NUXT_API_BASE_INTERNAL=${{ secrets.NUXT_API_BASE_INTERNAL }}
             NUXT_PUBLIC_GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
             NUXT_PUBLIC_MICROSOFT_CLIENT_ID=${{ secrets.MICROSOFT_CLIENT_ID }}
@@ -88,7 +87,6 @@ jobs:
             cd ${{ secrets.REMOTE_TARGET }}/apps/admin
 
             cat > .env.production << 'EOF'
-            NUXT_PUBLIC_API_BASE=${{ secrets.NUXT_PUBLIC_API_BASE }}
             EOF
 
             cd ${{ secrets.REMOTE_TARGET }}/tools/crawler

@@ -1,3 +1,7 @@
+import { APP_URLS } from '@pantry-finder/shared'
+
+const urls = process.env.NODE_ENV === 'production' ? APP_URLS.production : APP_URLS.development
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 // Admin site (admin.pantryfinder.org). A client-only SPA: no SEO needs, and it
 // avoids forwarding the session cookie through SSR.
@@ -11,12 +15,11 @@ export default defineNuxtConfig({
   devServer: { port: 3002 },
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8080',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || urls.api,
       // Public site for "view pantry" links. Pantry ids differ per Firestore
       // environment, so under `nuxt dev` link to the local web app (same local
       // API, same database) rather than prod.
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL
-        || (process.env.NODE_ENV === 'production' ? 'https://pantryfinder.org' : 'http://localhost:3000'),
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || urls.web,
     },
   },
   app: {
