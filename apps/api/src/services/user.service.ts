@@ -65,6 +65,11 @@ function isReplaceable(user: UserDocument): boolean {
   return user.emailVerified !== true && !!user.passwordHash && !user.googleId && !user.microsoftId;
 }
 
+/** Personal Microsoft account IDs share this prefix; work/school IDs don't. */
+function isPersonalMicrosoftId(id: string): boolean {
+  return id.startsWith('00000000-0000-0000-');
+}
+
 type VerifyUserResult =
   | { success: true; user: UserDocument }
   | { success: false };
@@ -271,33 +276,43 @@ export class UserService {
     return user;
   }
 
-  public async findOrCreateMicrosoftUser(profile: MicrosoftProfile): Promise<UserDocument> {
+  /** Returns null if the email is linked to a different personal Microsoft account. */
+  public async findOrCreateMicrosoftUser(profile: MicrosoftProfile): Promise<UserDocument | null> {
     const { email, firstName, lastName, microsoftId } = profile;
-    const docRef = db.collection(USERS_COLLECTION).doc(email);
 
-    const existing = await this.getUserByEmail(email);
-    if (existing) {
-      // Link the Microsoft identity to the existing account if not already stored.
-      if (existing.microsoftId === microsoftId) return existing;
-
-      const now = Timestamp.now();
-      const updates: Partial<UserDocument> = { microsoftId, updatedAt: now };
-      await docRef.update(updates);
-      return { ...existing, ...updates };
+    const linked = await db.collection(USERS_COLLECTION).where('microsoftId', '==', microsoftId).get();
+    if (!linked.empty) {
+      const match = linked.docs.find((doc) => doc.id === email) ?? linked.docs[0];
+      return match.data() as UserDocument;
     }
 
-    const now = Timestamp.now();
-    const user: UserDocument = {
-      email,
-      firstName,
-      lastName,
-      microsoftId,
-      provider: 'microsoft',
-      createdAt: now,
-      updatedAt: now,
-    };
+    const docRef = db.collection(USERS_COLLECTION).doc(email);
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(docRef);
+      const now = Timestamp.now();
 
-    await docRef.set(user);
-    return user;
+      if (snap.exists) {
+        const existing = snap.data() as UserDocument;
+        const linkedId = existing.microsoftId;
+        // Old work/school links can be replaced.
+        if (linkedId && linkedId !== microsoftId && isPersonalMicrosoftId(linkedId)) return null;
+
+        const updates = { microsoftId, updatedAt: now };
+        tx.update(docRef, updates);
+        return { ...existing, ...updates };
+      }
+
+      const user: UserDocument = {
+        email,
+        firstName,
+        lastName,
+        microsoftId,
+        provider: 'microsoft',
+        createdAt: now,
+        updatedAt: now,
+      };
+      tx.set(docRef, user);
+      return user;
+    });
   }
 }

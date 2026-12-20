@@ -10,8 +10,8 @@ function getMsal(clientId: string): Promise<PublicClientApplication> {
   msalInstance = new PublicClientApplication({
     auth: {
       clientId,
-      // 'common' lets both personal and work/school accounts sign in.
-      authority: 'https://login.microsoftonline.com/common',
+      // Personal accounts only; the API rejects work/school accounts.
+      authority: 'https://login.microsoftonline.com/consumers',
       // Pin to the bare origin (no path, no trailing slash) so the value sent
       // to Microsoft matches the registered SPA redirect URI regardless of which
       // route the user signs in from. MSAL otherwise defaults to the current URL.

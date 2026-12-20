@@ -7,6 +7,7 @@ import {
   COOKIE_NAME,
   GOOGLE_CLIENT_ID,
   MICROSOFT_CLIENT_ID,
+  MICROSOFT_ISSUER,
   MICROSOFT_TENANT,
   JWT_EXPIRES_IN,
   JWT_SECRET,
@@ -73,9 +74,8 @@ interface MicrosoftLoginBody {
 
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 
-// Microsoft signs ID tokens with rotating RSA keys published as a JWKS. The
-// `common` key set covers every tenant, so it works for both personal and
-// work/school accounts. jwks-rsa caches and rate-limits key fetches.
+// Microsoft signs ID tokens with rotating RSA keys published as a JWKS.
+// jwks-rsa caches and rate-limits key fetches.
 const microsoftJwks = new JwksClient({
   jwksUri: `https://login.microsoftonline.com/${MICROSOFT_TENANT}/discovery/v2.0/keys`,
   cache: true,
@@ -90,23 +90,21 @@ function microsoftSigningKey(header: JwtHeader, callback: SigningKeyCallback): v
 }
 
 interface MicrosoftIdTokenClaims {
-  iss?: string;
+  tid?: string;
   oid?: string;
-  sub?: string;
   email?: string;
-  preferred_username?: string;
   name?: string;
   given_name?: string;
   family_name?: string;
 }
 
-/** Verify a Microsoft ID token against the JWKS, scoped to our app's audience. */
+/** Verify a personal-account Microsoft ID token issued to our app. */
 function verifyMicrosoftIdToken(idToken: string): Promise<MicrosoftIdTokenClaims> {
   return new Promise((resolve, reject) => {
     jwt.verify(
       idToken,
       microsoftSigningKey,
-      { audience: MICROSOFT_CLIENT_ID, algorithms: ['RS256'] },
+      { audience: MICROSOFT_CLIENT_ID, issuer: MICROSOFT_ISSUER, algorithms: ['RS256'] },
       (err, decoded) => {
         if (err || !decoded || typeof decoded === 'string') {
           reject(err ?? new Error('Invalid token'));
@@ -262,18 +260,8 @@ export class AuthController {
       return;
     }
 
-    // Under the `common` authority the issuer host is fixed but the tenant path
-    // varies per account, so validate the host prefix rather than an exact issuer.
-    if (!claims.iss?.startsWith('https://login.microsoftonline.com/')) {
-      res.status(401).json({ error: 'Invalid Microsoft token' });
-      return;
-    }
-
-    // Personal accounts expose the address in `email`; work/school accounts often
-    // only carry it in `preferred_username` (the UPN).
-    const email = claims.email || claims.preferred_username;
-    const microsoftId = claims.oid || claims.sub;
-    if (!email || !microsoftId) {
+    const { tid, email, oid: microsoftId } = claims;
+    if (tid !== MICROSOFT_TENANT || !email || !microsoftId) {
       res.status(401).json({ error: 'Invalid Microsoft token' });
       return;
     }
@@ -289,6 +277,10 @@ export class AuthController {
       lastName,
       microsoftId,
     });
+    if (!user) {
+      res.status(409).json({ error: 'This email is linked to a different Microsoft account.' });
+      return;
+    }
 
     setSession(res, user.email);
     res.status(200).json({ ok: true });

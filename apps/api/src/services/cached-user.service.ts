@@ -66,8 +66,8 @@ export class CachedUserService {
 
   public async findOrCreateMicrosoftUser(profile: MicrosoftProfile) {
     const user = await this.inner.findOrCreateMicrosoftUser(profile);
-    // The cached profile may now be stale (name/link backfill); drop it.
-    await this.profileCache.delete(profile.email);
+    // The account's email may differ from the token's.
+    if (user) await this.profileCache.delete(user.email);
     return user;
   }
 }
