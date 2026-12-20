@@ -33,6 +33,12 @@ export const useAuth = () => {
   const changePassword = (currentPassword: string, newPassword: string) =>
     api('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } })
 
+  const requestPasswordReset = (email: string) =>
+    api('/auth/forgot-password', { method: 'POST', body: { email } })
+
+  const resetPassword = (token: string, newPassword: string) =>
+    api('/auth/reset-password', { method: 'POST', body: { token, newPassword } })
+
   const isLoggedIn = computed(() => user.value !== null)
 
   const initials = computed(() => {
@@ -43,5 +49,15 @@ export const useAuth = () => {
     return (first + last).toUpperCase() || u.email[0]?.toUpperCase() || '?'
   })
 
-  return { user, isLoggedIn, initials, fetchMe, logout, updateName, changePassword }
+  return {
+    user,
+    isLoggedIn,
+    initials,
+    fetchMe,
+    logout,
+    updateName,
+    changePassword,
+    requestPasswordReset,
+    resetPassword,
+  }
 }

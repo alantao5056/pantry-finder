@@ -284,10 +284,10 @@ function attemptLimit(
 const byIp = (req: AuthedRequest) => (req.ip ? `ip:${req.ip}` : null);
 const byUser = (req: AuthedRequest) => (req.user?.sub ? `user:${req.user.sub}` : null);
 
-/** Per-IP limit on sending codes. Fails open. */
+/** Per-IP limit on sending codes and reset links. Fails open. */
 export const rateLimitVerifySend = attemptLimit('verify-send', byIp, VERIFY_SEND_LIMIT, VERIFY_SEND_WINDOW_MS);
 
-/** Per-IP limit on checking codes. Fails open. */
+/** Per-IP limit on checking codes and reset links. Fails open. */
 export const rateLimitVerifyCheck = attemptLimit('verify-check', byIp, VERIFY_CHECK_LIMIT, VERIFY_CHECK_WINDOW_MS);
 
 export const rateLimitPasswordChange = attemptLimit(

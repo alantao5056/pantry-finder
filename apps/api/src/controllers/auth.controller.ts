@@ -39,6 +39,15 @@ interface ResendVerificationBody {
   email?: unknown;
 }
 
+interface ForgotPasswordBody {
+  email?: unknown;
+}
+
+interface ResetPasswordBody {
+  token?: unknown;
+  newPassword?: unknown;
+}
+
 const NOT_VERIFIED_MESSAGE = 'Please verify your email. We sent a 6-digit code to your inbox.';
 
 // Sent as 400: the web treats 401 as signed out.
@@ -215,6 +224,41 @@ export class AuthController {
 
     // Always 200: don't reveal which emails exist.
     await this.userService.sendVerificationCode(email);
+    res.status(200).json({ ok: true });
+  }
+
+  public async forgotPassword(req: Request<{}, {}, ForgotPasswordBody>, res: Response): Promise<void> {
+    const email = parseEmail(req.body?.email);
+
+    if (!email) {
+      res.status(400).json({ error: 'email is required.' });
+      return;
+    }
+
+    // Always 200: don't reveal which emails exist.
+    await this.userService.sendPasswordResetLink(email);
+    res.status(200).json({ ok: true });
+  }
+
+  public async resetPassword(req: Request<{}, {}, ResetPasswordBody>, res: Response): Promise<void> {
+    const { token, newPassword } = req.body ?? {};
+
+    if (typeof token !== 'string' || !token || typeof newPassword !== 'string') {
+      res.status(400).json({ error: 'token and newPassword are required.' });
+      return;
+    }
+    if (!isValidNewPassword(newPassword)) {
+      res.status(400).json({ error: PASSWORD_LENGTH_MESSAGE });
+      return;
+    }
+
+    const email = await this.userService.resetPassword(token, newPassword);
+    if (!email) {
+      res.status(400).json({ error: 'This link is invalid or has expired.', reason: 'INVALID_TOKEN' });
+      return;
+    }
+
+    setSession(res, email);
     res.status(200).json({ ok: true });
   }
 

@@ -10,6 +10,8 @@ router.post('/register', rateLimitVerifySend, authController.register.bind(authC
 router.post('/login', authController.login.bind(authController));
 router.post('/verify-email', rateLimitVerifyCheck, authController.verifyEmail.bind(authController));
 router.post('/resend-verification', rateLimitVerifySend, authController.resendVerification.bind(authController));
+router.post('/forgot-password', rateLimitVerifySend, authController.forgotPassword.bind(authController));
+router.post('/reset-password', rateLimitVerifyCheck, authController.resetPassword.bind(authController));
 router.post('/google', authController.googleLogin.bind(authController));
 router.post('/microsoft', authController.microsoftLogin.bind(authController));
 router.post('/logout', authController.logout.bind(authController));

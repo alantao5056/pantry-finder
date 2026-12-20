@@ -24,6 +24,10 @@ export interface UserDocument {
   verificationCodeExpiresAt?: Timestamp;
   verificationCodeSentAt?: Timestamp;
   verificationAttempts?: number;
+  // Pending password reset, token stored hashed.
+  resetTokenHash?: string;
+  resetTokenExpiresAt?: Timestamp;
+  resetTokenSentAt?: Timestamp;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

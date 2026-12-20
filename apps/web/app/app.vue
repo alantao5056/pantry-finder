@@ -3,7 +3,8 @@
 // it's resolved at runtime rather than baked at build time, and shares a single source
 // with the API's GA_MEASUREMENT_ID. Scripts are only injected when an id is configured.
 const config = useRuntimeConfig().public
-const gaId = config.gaMeasurementId
+// The reset page's URL carries a token.
+const gaId = useRoute().path.startsWith('/reset-password') ? '' : config.gaMeasurementId
 // Canonical production origin (no trailing slash) — drives the site-wide JSON-LD
 // @ids and URLs below. Uses siteUrl rather than useRequestURL() so the structured
 // data always points at the public domain, never localhost or a preview host.

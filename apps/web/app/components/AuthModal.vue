@@ -2,8 +2,8 @@
 import { PASSWORD_MAX, PASSWORD_MIN } from '@pantry-finder/shared'
 
 const api = useApi()
-const { open, tab, hide } = useAuthModal()
-const { fetchMe } = useAuth()
+const { open, tab, step, hide } = useAuthModal()
+const { fetchMe, requestPasswordReset } = useAuth()
 const { fetchHearts } = useHearts()
 const { renderGoogleButton, enabled: googleEnabled } = useGoogleAuth()
 const { signIn: microsoftSignIn, enabled: microsoftEnabled } = useMicrosoftAuth()
@@ -16,8 +16,6 @@ const error = ref<string | null>(null)
 const submitting = ref(false)
 const showPassword = ref(false)
 const googleBtn = ref<HTMLElement | null>(null)
-// 'verify': entering the emailed code.
-const step = ref<'form' | 'verify'>('form')
 const code = ref('')
 const notice = ref<string | null>(null)
 const resendIn = ref(0)
@@ -34,11 +32,12 @@ const emailProvider = computed<'google' | 'microsoft' | null>(() => {
 })
 
 // The verify step only offers the matching provider.
-const showGoogle = computed(() => googleEnabled && (step.value === 'form' || emailProvider.value === 'google'))
-const showMicrosoft = computed(() => microsoftEnabled && (step.value === 'form' || emailProvider.value === 'microsoft'))
+const showGoogle = computed(() => googleEnabled && (step.value === 'form' || (step.value === 'verify' && emailProvider.value === 'google')))
+const showMicrosoft = computed(() => microsoftEnabled && (step.value === 'form' || (step.value === 'verify' && emailProvider.value === 'microsoft')))
 
 const submitLabel = computed(() => {
   if (step.value === 'verify') return submitting.value ? 'Verifying…' : 'Verify'
+  if (step.value === 'forgot') return submitting.value ? 'Sending…' : 'Send Reset Link'
   if (submitting.value) {
     return tab.value === 'login' ? 'Signing in…' : 'Creating account…'
   }
@@ -46,12 +45,15 @@ const submitLabel = computed(() => {
 })
 
 const heading = computed(() => {
-  if (step.value === 'verify') return 'Check your email'
+  if (step.value === 'verify' || step.value === 'sent') return 'Check your email'
+  if (step.value === 'forgot') return 'Reset your password'
   return tab.value === 'login' ? 'Welcome back' : 'Join the community'
 })
 
 const subheading = computed(() => {
   if (step.value === 'verify') return `Enter the 6-digit code we sent to ${email.value}`
+  if (step.value === 'forgot') return "We'll email you a link to choose a new one"
+  if (step.value === 'sent') return `If ${email.value} has an account, we sent a reset link to it`
   return tab.value === 'login' ? 'Sign in to save pantries & leave reviews' : 'Free forever, no strings attached'
 })
 
@@ -69,16 +71,16 @@ function startResendTimer() {
   }, 1000)
 }
 
-function enterVerifyStep() {
-  step.value = 'verify'
+function enterEmailedStep(next: 'verify' | 'sent') {
+  step.value = next
   code.value = ''
   error.value = null
   notice.value = null
   startResendTimer()
 }
 
-function backToForm() {
-  step.value = 'form'
+function goToStep(next: 'form' | 'forgot') {
+  step.value = next
   code.value = ''
   error.value = null
   notice.value = null
@@ -89,11 +91,16 @@ async function onResend() {
   if (resendIn.value > 0) return
   error.value = null
   try {
-    await api('/auth/resend-verification', { method: 'POST', body: { email: email.value } })
-    notice.value = 'A new code is on its way.'
+    if (step.value === 'sent') {
+      await requestPasswordReset(email.value)
+      notice.value = 'If the account exists, a new link is on its way.'
+    } else {
+      await api('/auth/resend-verification', { method: 'POST', body: { email: email.value } })
+      notice.value = 'A new code is on its way.'
+    }
     startResendTimer()
   } catch (err: any) {
-    error.value = err?.data?.error ?? 'Could not resend the code'
+    error.value = err?.data?.error ?? 'Could not resend the email'
   }
 }
 
@@ -188,6 +195,9 @@ async function onSubmit() {
         body: { email: email.value, code: code.value },
       })
       await onSignedIn()
+    } else if (step.value === 'forgot') {
+      await requestPasswordReset(email.value)
+      enterEmailedStep('sent')
     } else if (tab.value === 'login') {
       await api('/auth/login', {
         method: 'POST',
@@ -204,14 +214,14 @@ async function onSubmit() {
           password: password.value,
         },
       })
-      enterVerifyStep()
+      enterEmailedStep('verify')
     }
   } catch (err: any) {
     if (err?.data?.reason === 'EMAIL_NOT_VERIFIED') {
-      enterVerifyStep()
+      enterEmailedStep('verify')
       return
     }
-    const fallback = step.value === 'verify' ? 'Verification failed' : tab.value === 'login' ? 'Login failed' : 'Registration failed'
+    const fallback = step.value === 'verify' ? 'Verification failed' : step.value === 'forgot' ? 'Could not send the link' : tab.value === 'login' ? 'Login failed' : 'Registration failed'
     error.value = err?.data?.error ?? fallback
   } finally {
     submitting.value = false
@@ -289,7 +299,7 @@ async function onSubmit() {
               placeholder="6-digit code"
               class="form-input text-center tracking-[0.4em]"
             />
-            <p v-if="step === 'verify'" class="form-note">
+            <p v-if="step === 'verify' || step === 'sent'" class="form-note">
               Don't see the email? Check your <strong>spam</strong> or <strong>junk</strong> folder.
             </p>
 
@@ -312,16 +322,17 @@ async function onSubmit() {
               />
             </template>
 
-            <template v-if="step === 'form'">
-              <input
-                v-model="email"
-                type="email"
-                autocomplete="email"
-                required
-                placeholder="Email address"
-                class="form-input"
-              />
+            <input
+              v-if="step === 'form' || step === 'forgot'"
+              v-model="email"
+              type="email"
+              autocomplete="email"
+              required
+              placeholder="Email address"
+              class="form-input"
+            />
 
+            <template v-if="step === 'form'">
               <div class="relative">
                 <input
                   v-model="password"
@@ -344,6 +355,13 @@ async function onSubmit() {
                   <UIcon :name="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'" class="size-[18px]" />
                 </button>
               </div>
+
+              <a
+                v-if="tab === 'login'"
+                href="#"
+                class="btn-link-accent self-end text-[13px]"
+                @click.prevent="goToStep('forgot')"
+              >Forgot password?</a>
             </template>
 
             <p v-if="notice" class="form-note">{{ notice }}</p>
@@ -354,6 +372,7 @@ async function onSubmit() {
             >{{ error }}</p>
 
             <button
+              v-if="step !== 'sent'"
               type="submit"
               :disabled="submitting"
               class="btn-primary w-full mt-1 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -361,12 +380,18 @@ async function onSubmit() {
           </form>
 
           <p class="text-center text-[13px] mt-5" style="color: var(--text-soft);">
-            <template v-if="step === 'verify'">
-              <span v-if="resendIn > 0">Resend code in {{ resendIn }}s</span>
-              <a v-else href="#" class="btn-link-accent" @click.prevent="onResend">Resend code</a>
+            <template v-if="step === 'verify' || step === 'sent'">
+              <span v-if="resendIn > 0">Resend {{ step === 'sent' ? 'link' : 'code' }} in {{ resendIn }}s</span>
+              <a v-else href="#" class="btn-link-accent" @click.prevent="onResend">Resend {{ step === 'sent' ? 'link' : 'code' }}</a>
               ·
-              <a href="#" class="btn-link-accent" @click.prevent="backToForm">Back</a>
+              <a href="#" class="btn-link-accent" @click.prevent="goToStep('form')">Back</a>
             </template>
+            <a
+              v-else-if="step === 'forgot'"
+              href="#"
+              class="btn-link-accent"
+              @click.prevent="goToStep('form')"
+            >Back to sign in</a>
             <template v-else-if="tab === 'login'">
               No account?
               <a href="#" class="btn-link-accent" @click.prevent="switchTab('register')">Create one free →</a>

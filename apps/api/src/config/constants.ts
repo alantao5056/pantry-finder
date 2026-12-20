@@ -40,6 +40,10 @@ export const VERIFY_SEND_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 export const VERIFY_CHECK_LIMIT = 30;
 export const VERIFY_CHECK_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
+// Password reset links.
+export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
+export const RESET_RESEND_COOLDOWN_MS = 60 * 1000; // 1 minute
+
 // Password changes, per user.
 export const PASSWORD_CHANGE_LIMIT = 10;
 export const PASSWORD_CHANGE_WINDOW_MS = 60 * 60 * 1000; // 1 hour

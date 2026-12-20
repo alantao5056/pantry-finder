@@ -57,6 +57,16 @@ export class CachedUserService {
     return this.inner.changePassword(email, currentPassword, newPassword);
   }
 
+  public sendPasswordResetLink(email: string) {
+    return this.inner.sendPasswordResetLink(email);
+  }
+
+  public async resetPassword(token: string, newPassword: string) {
+    const email = await this.inner.resetPassword(token, newPassword);
+    if (email) await this.profileCache.delete(email);
+    return email;
+  }
+
   public async findOrCreateGoogleUser(profile: GoogleProfile) {
     const user = await this.inner.findOrCreateGoogleUser(profile);
     // The cached profile may now be stale (name/link backfill); drop it.

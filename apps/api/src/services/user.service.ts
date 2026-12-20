@@ -1,11 +1,17 @@
-import { createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { db } from '../config/firebase';
 import { JWT_SECRET } from '../config/auth';
 import { UserDocument } from '../models/user.schema';
-import { sendVerificationEmail } from './email.service';
-import { VERIFY_CODE_TTL_MS, VERIFY_MAX_ATTEMPTS, VERIFY_RESEND_COOLDOWN_MS } from '../config/constants';
+import { sendPasswordResetEmail, sendVerificationEmail } from './email.service';
+import {
+  RESET_RESEND_COOLDOWN_MS,
+  RESET_TOKEN_TTL_MS,
+  VERIFY_CODE_TTL_MS,
+  VERIFY_MAX_ATTEMPTS,
+  VERIFY_RESEND_COOLDOWN_MS,
+} from '../config/constants';
 
 const scryptAsync = promisify<string, string, number, Buffer>(scrypt);
 
@@ -28,6 +34,16 @@ const CLEAR_CODE_FIELDS = {
   verificationCodeSentAt: FieldValue.delete(),
   verificationAttempts: FieldValue.delete(),
 };
+
+const CLEAR_RESET_FIELDS = {
+  resetTokenHash: FieldValue.delete(),
+  resetTokenExpiresAt: FieldValue.delete(),
+  resetTokenSentAt: FieldValue.delete(),
+};
+
+function hashResetToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
 
 function hashCode(email: string, code: string): string {
   return createHmac('sha256', JWT_SECRET).update(`${email}:${code}`).digest('hex');
@@ -129,6 +145,7 @@ export class UserService {
     await db.collection(USERS_COLLECTION).doc(email).update({
       passwordHash: await hashPassword(newPassword),
       updatedAt: Timestamp.now(),
+      ...CLEAR_RESET_FIELDS,
     });
     return 'ok';
   }
@@ -236,6 +253,63 @@ export class UserService {
 
       tx.update(docRef, { emailVerified: true, updatedAt: Timestamp.now(), ...CLEAR_CODE_FIELDS });
       return 'ok';
+    });
+  }
+
+  /** No-op for unknown emails or during the cooldown. */
+  public async sendPasswordResetLink(email: string): Promise<void> {
+    const docRef = db.collection(USERS_COLLECTION).doc(email);
+    const token = randomBytes(32).toString('base64url');
+
+    const user = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists) return null;
+      const existing = snap.data() as UserDocument;
+
+      const sentAt = existing.resetTokenSentAt?.toMillis() ?? 0;
+      if (Date.now() - sentAt < RESET_RESEND_COOLDOWN_MS) return null;
+
+      tx.update(docRef, {
+        resetTokenHash: hashResetToken(token),
+        resetTokenExpiresAt: Timestamp.fromMillis(Date.now() + RESET_TOKEN_TTL_MS),
+        resetTokenSentAt: Timestamp.now(),
+      });
+      return existing;
+    });
+    if (!user) return;
+
+    try {
+      await sendPasswordResetEmail(email, user.firstName, token);
+    } catch (err) {
+      // Allow an immediate retry.
+      await docRef.update({ resetTokenSentAt: FieldValue.delete() });
+      throw err;
+    }
+  }
+
+  /** Returns the account's email, or null if the token is invalid. */
+  public async resetPassword(token: string, newPassword: string): Promise<string | null> {
+    const passwordHash = await hashPassword(newPassword);
+    const query = db
+      .collection(USERS_COLLECTION)
+      .where('resetTokenHash', '==', hashResetToken(token))
+      .limit(1);
+
+    return db.runTransaction(async (tx) => {
+      const doc = (await tx.get(query)).docs[0];
+      if (!doc) return null;
+      const user = doc.data() as UserDocument;
+      if ((user.resetTokenExpiresAt?.toMillis() ?? 0) < Date.now()) return null;
+
+      // The link proves email ownership.
+      tx.update(doc.ref, {
+        passwordHash,
+        emailVerified: true,
+        updatedAt: Timestamp.now(),
+        ...CLEAR_CODE_FIELDS,
+        ...CLEAR_RESET_FIELDS,
+      });
+      return doc.id;
     });
   }
 
