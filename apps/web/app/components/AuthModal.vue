@@ -25,6 +25,18 @@ let resendTimer: ReturnType<typeof setInterval> | null = null
 
 const RESEND_COOLDOWN_SEC = 60
 
+// Social provider matching the typed email's domain.
+const emailProvider = computed<'google' | 'microsoft' | null>(() => {
+  const domain = email.value.trim().toLowerCase().split('@')[1] ?? ''
+  if (domain === 'gmail.com') return 'google'
+  if (/^(outlook|hotmail|live)\.|^msn\.com$/.test(domain)) return 'microsoft'
+  return null
+})
+
+// The verify step only offers the matching provider.
+const showGoogle = computed(() => googleEnabled && (step.value === 'form' || emailProvider.value === 'google'))
+const showMicrosoft = computed(() => microsoftEnabled && (step.value === 'form' || emailProvider.value === 'microsoft'))
+
 const submitLabel = computed(() => {
   if (step.value === 'verify') return submitting.value ? 'Verifying…' : 'Verify'
   if (submitting.value) {
@@ -144,18 +156,13 @@ async function onMicrosoftClick() {
   }
 }
 
-// The Google button container only exists while the modal is open (v-if), so
-// (re)render it each time the modal opens.
-watch(open, async (isOpen) => {
-  if (!isOpen) {
-    resetForm()
-    return
-  }
-  if (!googleEnabled) return
-  await nextTick()
-  if (googleBtn.value) {
-    await renderGoogleButton(googleBtn.value, onGoogleCredential)
-  }
+watch(open, (isOpen) => {
+  if (!isOpen) resetForm()
+})
+
+// Render the Google button whenever its container (v-if) is mounted.
+watch(googleBtn, (el) => {
+  if (el) renderGoogleButton(el, onGoogleCredential)
 })
 
 function onKeydown(e: KeyboardEvent) {
@@ -243,11 +250,14 @@ async function onSubmit() {
           </div>
 
           <!-- Social sign-in -->
-          <template v-if="step === 'form' && (googleEnabled || microsoftEnabled)">
+          <template v-if="showGoogle || showMicrosoft">
+            <p v-if="step === 'verify'" class="form-note text-center mb-3">
+              Using {{ showGoogle ? 'Gmail' : 'Outlook' }}? Sign in directly, no code needed.
+            </p>
             <div class="flex flex-col gap-2.5">
-              <div v-if="googleEnabled" ref="googleBtn" class="flex justify-center [color-scheme:light]" />
+              <div v-if="showGoogle" ref="googleBtn" class="flex justify-center [color-scheme:light]" />
               <button
-                v-if="microsoftEnabled"
+                v-if="showMicrosoft"
                 type="button"
                 :disabled="submitting"
                 class="btn-social"
@@ -279,6 +289,9 @@ async function onSubmit() {
               placeholder="6-digit code"
               class="form-input text-center tracking-[0.4em]"
             />
+            <p v-if="step === 'verify'" class="form-note">
+              Don't see the email? Check your <strong>spam</strong> or <strong>junk</strong> folder.
+            </p>
 
             <template v-if="step === 'form' && tab === 'register'">
               <input
@@ -333,7 +346,7 @@ async function onSubmit() {
               </div>
             </template>
 
-            <p v-if="notice" class="text-sm text-gray-500">{{ notice }}</p>
+            <p v-if="notice" class="form-note">{{ notice }}</p>
 
             <p
               v-if="error"

@@ -417,6 +417,10 @@ button:not(:disabled),
   }
   .alert-error--outlined { border: 1.5px solid var(--danger-border); }
 
+  /* Muted helper text inside forms. */
+  .form-note { @apply text-sm text-gray-500; }
+  .form-note strong { color: var(--text-dark); font-weight: 700; }
+
   /* Card wrapping one section of the Add-a-Pantry form. Mirrors .detail-card
      with a header row (title + subtitle). */
   .form-section-card {
