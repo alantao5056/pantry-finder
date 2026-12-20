@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import jwt, { JwtHeader, SigningKeyCallback } from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import { JwksClient } from 'jwks-rsa';
-import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@pantry-finder/shared';
+import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN, normalizeEmail } from '@pantry-finder/shared';
 import {
   COOKIE_NAME,
   GOOGLE_CLIENT_ID,
@@ -57,6 +57,11 @@ const PASSWORD_LENGTH_MESSAGE = `Password must be ${PASSWORD_MIN}–${PASSWORD_M
 
 function isValidNewPassword(password: string): boolean {
   return password.length >= PASSWORD_MIN && password.length <= PASSWORD_MAX;
+}
+
+/** Normalized email, or null if missing. User doc IDs are normalized emails. */
+function parseEmail(value: unknown): string | null {
+  return typeof value === 'string' ? normalizeEmail(value) || null : null;
 }
 
 function setSession(res: Response, email: string): void {
@@ -120,10 +125,11 @@ export class AuthController {
   private readonly userService = new CachedUserService(new UserService());
 
   public async register(req: Request<{}, {}, RegisterBody>, res: Response): Promise<void> {
-    const { email, firstName, lastName, password } = req.body ?? {};
+    const { firstName, lastName, password } = req.body ?? {};
+    const email = parseEmail(req.body?.email);
 
     if (
-      typeof email !== 'string' ||
+      !email ||
       typeof firstName !== 'string' ||
       typeof lastName !== 'string' ||
       typeof password !== 'string'
@@ -154,9 +160,10 @@ export class AuthController {
 
 
   public async login(req: Request<{}, {}, LoginBody>, res: Response): Promise<void> {
-    const { email, password } = req.body ?? {};
+    const { password } = req.body ?? {};
+    const email = parseEmail(req.body?.email);
 
-    if (typeof email !== 'string' || typeof password !== 'string') {
+    if (!email || typeof password !== 'string') {
       res.status(400).json({ error: 'Email and password are required.' });
       return;
     }
@@ -180,9 +187,10 @@ export class AuthController {
   }
 
   public async verifyEmail(req: Request<{}, {}, VerifyEmailBody>, res: Response): Promise<void> {
-    const { email, code } = req.body ?? {};
+    const { code } = req.body ?? {};
+    const email = parseEmail(req.body?.email);
 
-    if (typeof email !== 'string' || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
+    if (!email || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
       res.status(400).json({ error: 'Enter the 6-digit code from your email.' });
       return;
     }
@@ -198,9 +206,9 @@ export class AuthController {
   }
 
   public async resendVerification(req: Request<{}, {}, ResendVerificationBody>, res: Response): Promise<void> {
-    const { email } = req.body ?? {};
+    const email = parseEmail(req.body?.email);
 
-    if (typeof email !== 'string') {
+    if (!email) {
       res.status(400).json({ error: 'email is required.' });
       return;
     }
@@ -233,7 +241,7 @@ export class AuthController {
     }
 
     const user = await this.userService.findOrCreateGoogleUser({
-      email: payload.email,
+      email: normalizeEmail(payload.email),
       firstName: payload.given_name ?? '',
       lastName: payload.family_name ?? '',
       googleId: payload.sub,
@@ -260,7 +268,8 @@ export class AuthController {
       return;
     }
 
-    const { tid, email, oid: microsoftId } = claims;
+    const { tid, oid: microsoftId } = claims;
+    const email = parseEmail(claims.email);
     if (tid !== MICROSOFT_TENANT || !email || !microsoftId) {
       res.status(401).json({ error: 'Invalid Microsoft token' });
       return;

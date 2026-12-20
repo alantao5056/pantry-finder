@@ -3,16 +3,15 @@
 Manual, on-demand operations against the PantryFinder Firestore databases,
 run from your machine against one environment at a time:
 
-- **Backup / import** — dump and restore whole databases (below)
+- **Backup / import** — dump and restore chosen collections (below)
 - **Deploying indexes** — push `infra/firestore/firestore.indexes.json` to an environment
-- **One-off migrations** — timestamp and review-item backfills
+- **One-off migrations** — timestamp and review-item backfills, user-email normalization
 
 Options go after a bare `--` (`npm run deploy-indexes:dev01 -- --apply`).
 Without it npm swallows them (`--apply` never reaches the script, which just
 dry-runs again); dry runs print the exact command to apply.
 
-Backup dumps **every top-level collection** (discovered via `listCollections()`,
-nothing hardcoded) into a timestamped folder; import restores a backup folder
+Backup dumps the chosen top-level collections into a timestamped folder; import restores a backup folder
 into the chosen environment, optionally as an exact mirror.
 
 ## Setup
@@ -33,12 +32,12 @@ cp tools/firestore/.env.example tools/firestore/.env.prod
 From `tools/firestore`:
 
 ```sh
-npm run backup:dev01   # dev01 Firestore -> backups/dev01/<YYYY-MM-DD_HHmmss>/
-npm run backup:dev02   # dev02 Firestore -> backups/dev02/<YYYY-MM-DD_HHmmss>/
-npm run backup:prod    # prod Firestore  -> backups/prod/<YYYY-MM-DD_HHmmss>/
+npm run backup:prod                                 # list collections and doc counts
+npm run backup:prod -- --collections users,hearts   # back up these collections
+npm run backup:dev01 -- --all                       # back up everything
 ```
 
-Each run creates a fresh folder (date + time, never collides) containing one
+Each backup creates a fresh `backups/<env>/<YYYY-MM-DD_HHmmss>/` folder containing one
 `<collection>.jsonl` per collection, a `manifest.json` (source env, project ID,
 timestamp, per-collection doc counts), and a `firestore.indexes.json` snapshot
 of the source database's composite indexes (exported with firebase-tools, same
@@ -132,6 +131,19 @@ Idempotent (submissions already queued are skipped) and create-only. Run the
 timestamp backfill first if any `pantry_submissions.createdAt` is still a
 string — such submissions are reported and skipped.
 
+## User-email normalization (one-off migration)
+
+Renames `users` docs to the trimmed, lowercase email and moves their `hearts`:
+
+```sh
+npm run normalize-emails:dev01             # dry run
+npm run normalize-emails:dev01 -- --apply
+```
+
+Idempotent. Emails that differ only by case are reported and skipped; resolve
+them by hand. On prod, back up first and run `--apply` right after deploying the
+API that normalizes emails.
+
 ## Backup format
 
 One JSONL file per collection; each line is `{"id": "<docId>", "data": {...}}`.
@@ -155,9 +167,10 @@ Firestore-specific values are tagged so import restores the real types
   Firestore backfills them in the background (minutes at ~14k docs). Queries
   that need a still-building index fail with `FAILED_PRECONDITION` until it
   finishes — check status in the console's Indexes page.
-- **Read quota:** a full backup reads every document (~14k+ reads), roughly a
-  third of the Firestore free-tier daily read quota (50k) — same order as a
-  sitemap-tool run. Don't run backups in a loop.
+- **Read quota:** a backup costs one read per document. On prod, `--all` exceeds
+  the Firestore free-tier daily read quota (50k) and can take the site down
+  until it resets; back up only the collections you need. A folder without
+  `manifest.json` is an incomplete backup.
 - After importing pantry data, re-run the sitemap tool (`tools/sitemap`) so the
   `states`/`cities` browse index matches the new dataset. (A full backup+import
   round-trips those index collections too, but a partial `--collections pantries`

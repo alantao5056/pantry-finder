@@ -17,6 +17,9 @@
     "backfill-review-items:dev01": "tsx --env-file=.env.dev01 backfill-review-items.ts dev01",
     "backfill-review-items:dev02": "tsx --env-file=.env.dev02 backfill-review-items.ts dev02",
     "backfill-review-items:prod": "tsx --env-file=.env.prod backfill-review-items.ts prod",
+    "normalize-emails:dev01": "tsx --env-file=.env.dev01 normalize-user-emails.ts dev01",
+    "normalize-emails:dev02": "tsx --env-file=.env.dev02 normalize-user-emails.ts dev02",
+    "normalize-emails:prod": "tsx --env-file=.env.prod normalize-user-emails.ts prod",
     "deploy-indexes:dev01": "tsx --env-file=.env.dev01 deploy-indexes.ts dev01",
     "deploy-indexes:dev02": "tsx --env-file=.env.dev02 deploy-indexes.ts dev02",
     "deploy-indexes:prod": "tsx --env-file=.env.prod deploy-indexes.ts prod"
