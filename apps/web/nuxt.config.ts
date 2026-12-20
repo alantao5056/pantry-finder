@@ -1,4 +1,4 @@
-import { APP_URLS } from '@pantry-finder/shared'
+import { APP_URLS } from '../../packages/shared/src/app-urls'
 
 const urls = process.env.NODE_ENV === 'production' ? APP_URLS.production : APP_URLS.development
 
