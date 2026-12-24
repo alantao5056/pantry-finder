@@ -53,33 +53,12 @@ useHead(() => {
   }
 })
 
-const { isLoggedIn } = useAuth()
-const { show: showAuthModal } = useAuthModal()
-const { isHearted, toggleHeart } = useHearts()
+const heartCount = useHeartCount(() => pantry.value)
 
 const openNow = computed(() => (pantry.value ? isOpenNow(pantry.value.schedules) : false))
 const openToday = computed(() => (pantry.value ? isOpenToday(pantry.value.schedules) : false))
 const allFoods = computed(() => (pantry.value ? getUniqueFoods(pantry.value.services) : []))
 const uniqueServices = computed(() => (pantry.value ? getUniqueServices(pantry.value.services) : []))
-
-const hearted = computed(() => (pantry.value ? isHearted(pantry.value.id) : false))
-const localCount = ref(pantry.value?.heartCount ?? 0)
-
-watch(hearted, (newVal, oldVal) => {
-  if (newVal !== oldVal) localCount.value += newVal ? 1 : -1
-})
-watch(() => pantry.value?.heartCount, (count) => {
-  localCount.value = count ?? 0
-})
-
-const onHeartClick = async () => {
-  if (!pantry.value) return
-  if (!isLoggedIn.value) {
-    showAuthModal('login')
-    return
-  }
-  await toggleHeart(pantry.value.id)
-}
 
 // Follow is not wired to a backend yet — this toggle is presentational only.
 const following = ref(false)
@@ -193,38 +172,12 @@ const serviceProgram = (service: Service) =>
                 </h1>
               </div>
 
-              <div class="flex flex-wrap gap-x-4 gap-y-1.5 mb-5">
-                <span class="detail-meta">
-                  <UIcon name="i-lucide-map-pin" class="detail-meta-icon" />
-                  {{ pantry.address }}
-                </span>
-                <span v-if="pantry.phone" class="detail-meta">
-                  <UIcon name="i-lucide-phone" class="detail-meta-icon" />
-                  {{ pantry.phone }}
-                </span>
-                <span
-                  v-if="pantry.distance !== undefined"
-                  class="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--green-mid)]"
-                >
-                  <UIcon name="i-lucide-navigation" class="size-3.5" />
-                  {{ pantry.distance.toFixed(1) }} mi away
-                </span>
-              </div>
+              <PantryMeta :pantry="pantry" class="mb-5" />
 
               <!-- Action buttons -->
               <div class="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  class="detail-action detail-action--love"
-                  :class="hearted ? 'is-active' : ''"
-                  @click="onHeartClick"
-                >
-                  <UIcon
-                    :name="hearted ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
-                    class="size-4"
-                  />
-                  {{ hearted ? 'Loved' : 'Love' }} &middot; {{ localCount }}
-                </button>
+                <ThanksButton :pantry="pantry" variant="detail" />
+                <SaveButton :pantry-id="pantry.id" variant="detail" />
                 <button
                   type="button"
                   class="detail-action detail-action--follow"
@@ -498,10 +451,8 @@ const serviceProgram = (service: Service) =>
             <div class="detail-eyebrow">Community</div>
             <div class="grid grid-cols-2 gap-3">
               <div class="text-center px-2.5 py-3.5 bg-[var(--danger-wash)] rounded-xl border border-[var(--danger-border)]">
-                <div class="text-[22px] font-bold text-[var(--danger)]">{{ localCount }}</div>
-                <div class="text-[11px] font-medium text-[var(--danger-text)] mt-0.5">
-                  {{ localCount === 1 ? 'love' : 'loves' }}
-                </div>
+                <div class="text-[22px] font-bold text-[var(--danger)]">{{ heartCount }}</div>
+                <div class="text-[11px] font-medium text-[var(--danger-text)] mt-0.5">times thanked</div>
               </div>
               <div class="text-center px-2.5 py-3.5 bg-[var(--green-light)] rounded-xl border border-[var(--green-border)]">
                 <div class="text-[22px] font-bold text-[var(--green-dark)]">—</div>

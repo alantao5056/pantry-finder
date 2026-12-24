@@ -47,3 +47,8 @@ export const RESET_RESEND_COOLDOWN_MS = 60 * 1000; // 1 minute
 // Password changes, per user.
 export const PASSWORD_CHANGE_LIMIT = 10;
 export const PASSWORD_CHANGE_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+
+// Day boundary for DAILY_HEART_LIMIT (@pantry-finder/shared).
+export const HEART_DAY_TIMEZONE = 'America/New_York';
+
+export const MAX_SAVED_PANTRIES = 200;

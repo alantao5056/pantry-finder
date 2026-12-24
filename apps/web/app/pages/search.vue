@@ -432,10 +432,7 @@ const mapActive = computed(() => viewMode.value === 'map' && resultsReady.value)
               v-else-if="viewMode === 'list'"
               class="px-6 pb-5"
             >
-              <div
-                class="grid gap-[18px]"
-                style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));"
-              >
+              <div class="pantry-card-grid">
                 <PantryCard
                   v-for="p in filteredPantries"
                   :key="p.id"

@@ -235,10 +235,7 @@ const viewMode = ref<'list' | 'map'>('list')
     <div v-if="viewMode === 'list'" class="px-6">
       <div class="max-w-[1100px] mx-auto pt-5 pb-16">
         <!-- Pantry cards -->
-        <div
-          class="grid gap-[18px]"
-          style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));"
-        >
+        <div class="pantry-card-grid">
           <NuxtLink
             v-for="p in pantries"
             :key="p.id"

@@ -3,11 +3,11 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 
 const { show } = useAuthModal()
 const { user, isLoggedIn, initials, logout } = useAuth()
-const { fetchHearts } = useHearts()
+const { fetchSaves } = useSaves()
 
 const onLogout = async () => {
   await logout()
-  await fetchHearts()
+  await fetchSaves()
 }
 
 const fullName = computed(() =>
@@ -21,11 +21,12 @@ const accountItems: DropdownMenuItem[][] = [
   [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: onLogout }],
 ]
 
-const navLinks = [
+const navLinks = computed(() => [
   { label: 'Find Pantries', href: '/search', type: 'route' as const },
   { label: 'Browse by City', href: '/food-pantries', type: 'route' as const },
   { label: 'Add a Pantry',  href: '/add-pantry', type: 'route' as const },
-]
+  ...(isLoggedIn.value ? [{ label: 'Saved Pantries', href: '/saved', type: 'route' as const }] : []),
+])
 </script>
 
 <template>

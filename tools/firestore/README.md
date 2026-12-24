@@ -144,6 +144,17 @@ Idempotent. Emails that differ only by case are reported and skipped; resolve
 them by hand. On prod, back up first and run `--apply` right after deploying the
 API that normalizes emails.
 
+## Hearts timestamp array (one-off migration)
+
+Converts `hearts.heartedAt` to the `heartedAts` array:
+
+```sh
+npm run migrate-heartedat:dev01             # dry run
+npm run migrate-heartedat:dev01 -- --apply
+```
+
+Idempotent. Safe to run before or after the deploy.
+
 ## Backup format
 
 One JSONL file per collection; each line is `{"id": "<docId>", "data": {...}}`.

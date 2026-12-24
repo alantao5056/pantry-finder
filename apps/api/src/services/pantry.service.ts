@@ -15,9 +15,8 @@ export class PantryService {
   private readonly geoService = new GeoService();
 
   // Pantry data changes rarely, so cache detail lookups by doc id. Note this
-  // also holds heartCount, which can lag up to the TTL behind heart/unheart —
-  // and with the Redis backend that lag survives restarts too. Admin and
-  // crawler writes invalidate it (see cache/pantryCaches.ts).
+  // also holds heartCount, which hearts.service patches on each heart. Admin
+  // and crawler writes invalidate it (see cache/pantryCaches.ts).
   private readonly pantryByIdCache = pantryByIdCache();
 
   // Search results: pantry ids + distances only.
@@ -108,6 +107,11 @@ export class PantryService {
     return pantries;
   }
 
+  /** In the given order; missing pantries are skipped. */
+  public async getPantriesByIds(ids: string[]): Promise<Pantry[]> {
+    return this.loadSearchHits(ids.map((id) => ({ id })));
+  }
+
   /** Cached hits → pantries; Firestore fills cache misses. */
   private async loadSearchHits(hits: SearchHit[]): Promise<Pantry[]> {
     const cached = await Promise.all(hits.map((hit) => this.pantryByIdCache.get(hit.id)));
@@ -135,7 +139,6 @@ export class PantryService {
    * A plain Firestore doc lookup is enough here — GeoFirestore stores pantry
    * fields flat (with only an extra `g` geohash field that the mapper ignores),
    * so this returns the same shape as the search path without the geo wrapper.
-   * Matches how hearts.service reads this collection.
    * @param id The pantry document id.
    * @returns The mapped pantry DTO, or null if no document exists.
    */

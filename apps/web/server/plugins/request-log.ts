@@ -28,7 +28,7 @@ export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook('afterResponse', (event) => {
     const fullPath = event.path || ''
     // Skip check uses the path only; the logged url keeps the query string.
-    if (shouldSkip(fullPath.split('?')[0])) return
+    if (shouldSkip(fullPath.split('?')[0] ?? '')) return
 
     const start = event.context.logStart as number | undefined
 

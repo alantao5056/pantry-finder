@@ -9,7 +9,7 @@ usePageSeo({
 useSeoMeta({ robots: 'noindex' })
 
 const { fetchMe, resetPassword } = useAuth()
-const { fetchHearts } = useHearts()
+const { fetchSaves } = useSaves()
 const { show: showAuthModal } = useAuthModal()
 
 const token = ref('')
@@ -43,7 +43,7 @@ async function onSubmit() {
     await resetPassword(token.value, password.next)
     state.value = 'done'
     await fetchMe()
-    await fetchHearts()
+    await fetchSaves()
   } catch (err: any) {
     if (err?.data?.reason === 'INVALID_TOKEN') state.value = 'invalid'
     else errors.submit = err?.data?.error ?? 'Something went wrong. Please try again.'

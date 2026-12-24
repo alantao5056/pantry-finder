@@ -21,29 +21,10 @@ const allServices = computed(() => getUniqueServices(props.pantry.services))
 const visibleServices = computed(() => allServices.value.slice(0, 3))
 const extraServices = computed(() => Math.max(0, allServices.value.length - 3))
 
-const { isLoggedIn } = useAuth()
-const { show: showAuthModal } = useAuthModal()
-const { isHearted, toggleHeart } = useHearts()
-
-const hearted = computed(() => isHearted(props.pantry.id))
-const hovered = ref(false)
-const localCount = ref(props.pantry.heartCount ?? 0)
-
-watch(hearted, (newVal, oldVal) => {
-  if (newVal !== oldVal) {
-    localCount.value += newVal ? 1 : -1
-  }
-})
-
-const onHeartClick = async () => {
-  if (!isLoggedIn.value) {
-    showAuthModal('login')
-    return
-  }
-  await toggleHeart(props.pantry.id)
-}
+const heartCount = useHeartCount(() => props.pantry)
 
 const onCardKeydown = (event: KeyboardEvent) => {
+  if (event.target !== event.currentTarget) return
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
     emit('select', props.pantry)
@@ -152,22 +133,11 @@ const onCardKeydown = (event: KeyboardEvent) => {
       </div>
     </div>
 
-    <!-- Footer: love count -->
-    <div class="px-5 pb-3.5 flex items-center gap-1.5 shrink-0">
-      <button
-        class="flex items-center gap-1.5 transition-transform active:scale-90"
-        :aria-label="hearted ? 'Unheart pantry' : 'Heart pantry'"
-        @mouseenter="hovered = true"
-        @mouseleave="hovered = false"
-        @click.stop="onHeartClick"
-      >
-        <UIcon
-          :name="(hearted || hovered) ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
-          class="size-3.5 transition-colors text-[var(--danger)]"
-        />
-        <span class="text-[13px] font-semibold transition-colors text-[var(--danger)]">{{ localCount }}</span>
-      </button>
-      <span class="text-[12px] text-gray-500">loves</span>
+    <!-- Footer: thanks count + save -->
+    <div class="px-5 pb-3.5 flex items-center justify-between shrink-0">
+      <HeartCount v-if="heartCount > 0" :count="heartCount" />
+      <span v-else />
+      <SaveButton :pantry-id="pantry.id" variant="icon" />
     </div>
   </div>
 </template>

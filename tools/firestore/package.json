@@ -20,6 +20,9 @@
     "normalize-emails:dev01": "tsx --env-file=.env.dev01 normalize-user-emails.ts dev01",
     "normalize-emails:dev02": "tsx --env-file=.env.dev02 normalize-user-emails.ts dev02",
     "normalize-emails:prod": "tsx --env-file=.env.prod normalize-user-emails.ts prod",
+    "migrate-heartedat:dev01": "tsx --env-file=.env.dev01 migrate-heartedat.ts dev01",
+    "migrate-heartedat:dev02": "tsx --env-file=.env.dev02 migrate-heartedat.ts dev02",
+    "migrate-heartedat:prod": "tsx --env-file=.env.prod migrate-heartedat.ts prod",
     "deploy-indexes:dev01": "tsx --env-file=.env.dev01 deploy-indexes.ts dev01",
     "deploy-indexes:dev02": "tsx --env-file=.env.dev02 deploy-indexes.ts dev02",
     "deploy-indexes:prod": "tsx --env-file=.env.prod deploy-indexes.ts prod"

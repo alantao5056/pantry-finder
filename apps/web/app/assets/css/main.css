@@ -803,30 +803,34 @@ button:not(:disabled),
     transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
   }
 
-  .pantry-popup-meta {
+  /* Icon + text facts under a pantry name (popup and detail page). */
+  .meta-row,
+  .meta-row--lines .meta-group {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 5px;
-    color: var(--text-soft);
-    font-size: 13px;
-    line-height: 1.4;
-    text-decoration: none;
+    column-gap: 16px;
+    row-gap: 6px;
   }
-  /* Fixed-width icon slot so the meta lines' text aligns. */
-  .pantry-popup-meta-icon {
-    display: flex;
-    flex-shrink: 0;
+  .meta-group { display: contents; }
+  .meta-row--lines { flex-direction: column; }
+  .meta-item {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 1.4em;
+    gap: 6px;
+    min-width: 0;
+    color: var(--text-mid);
+    font-size: 14px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
   }
-  .pantry-popup-meta-icon > * {
-    width: 13px;
-    height: 13px;
+  .meta-item--link:hover { color: var(--green-dark); }
+  .meta-item-icon {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
     color: var(--green-mid);
   }
+  .meta-item-icon--heart { color: var(--danger); }
 
   .pantry-popup-actions {
     display: flex;
@@ -988,20 +992,8 @@ button:not(:disabled),
   }
 
   /* Address / phone line under the pantry name on the detail page. */
-  .detail-meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-mid);
-    font-size: 14px;
-  }
-  .detail-meta-icon {
-    width: 14px;
-    height: 14px;
-    color: var(--green-mid);
-  }
 
-  /* Hero action buttons (Love / Follow / Call / Directions / Report). The
+  /* Hero action buttons (Thanks / Save / Follow / Call / Directions / Report). The
      base is a white outlined pill; hover and the Follow toggle's active state
      use the shared green state at the end of this layer. */
   .detail-action {
@@ -1332,6 +1324,106 @@ button:not(:disabled),
     background: rgba(255,255,255,0.03); pointer-events: none;
   }
 
+  /* Bookmark badge on a saved pantry's map pin (Leaflet divIcon HTML). */
+  .map-saved-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--green-dark);
+    border-radius: 9999px;
+    background: white;
+  }
+  .map-saved-badge svg {
+    width: 10px;
+    height: 10px;
+    fill: var(--green-dark);
+    stroke: var(--green-dark);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .pantry-card-grid {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
+
+  /* "Send thanks"; its pale red look is set after the shared states. */
+  .thanks {
+    position: relative;
+    display: inline-flex;
+  }
+  .thanks-btn-icon,
+  .save-btn-icon {
+    width: 1.1em;
+    height: 1.1em;
+  }
+  .thanks-btn-icon { color: var(--danger); }
+  .thanks-feedback {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    z-index: 20;
+    width: max-content;
+    max-width: 240px;
+    transform: translateX(-50%);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: white;
+    padding: 6px 10px;
+    color: var(--text-mid);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    pointer-events: none;
+  }
+  .thanks-feedback--sent { color: var(--green-dark); }
+  .thanks-feedback--error { color: var(--danger); }
+  .thanks-burst {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: thanks-burst 0.8s ease-out forwards;
+  }
+  @keyframes thanks-burst {
+    from { opacity: 1; transform: translate(-50%, -4px); }
+    to { opacity: 0; transform: translate(-50%, -26px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thanks-burst { display: none; }
+  }
+
+  .heart-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-mid);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .save-btn--icon {
+    display: inline-flex;
+    padding: 4px;
+    color: var(--text-soft);
+    font-size: 16px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .save-btn--icon:hover,
+  .save-btn--icon.is-saved { color: var(--green-dark); }
+
   /* ──────────────────────────────────────────────────────────
      Shared interactive states
 
@@ -1341,7 +1433,7 @@ button:not(:disabled),
 
   /* Green hover — every light-background control resolves to dark green text
      on a pale green wash with a visible green border. Controls that keep
-     this look permanently (.popup-action--primary, an active Follow toggle)
+     this look permanently (.popup-action--primary, active Follow/Save toggles)
      are listed here too. */
   .filter-btn:hover,
   .btn-pill:hover,
@@ -1355,6 +1447,7 @@ button:not(:disabled),
   .pantry-popup-close:hover,
   .detail-action:hover,
   .detail-action--follow.is-active,
+  .save-btn.is-saved:not(.save-btn--icon),
   .share-menu-item:hover,
   .loc-tile:hover,
   .page-link:hover {
@@ -1373,13 +1466,17 @@ button:not(:disabled),
     color: var(--green-dark);
   }
 
-  /* Loved — heart buttons opt out of the green hover while active. */
-  .popup-action--hearted,
-  .popup-action--hearted:hover,
-  .detail-action--love.is-active,
-  .detail-action--love.is-active:hover {
+  /* Send thanks — pale red instead of the shared green hover. */
+  .thanks-btn {
     border-color: var(--danger-border);
     background: var(--danger-wash);
-    color: var(--danger);
+    color: var(--danger-text);
+  }
+  .thanks-btn:hover,
+  .thanks-btn:focus-visible {
+    outline: none;
+    border-color: var(--danger);
+    background: var(--danger-wash);
+    color: var(--danger-text);
   }
 }

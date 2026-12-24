@@ -4,7 +4,7 @@ import { PASSWORD_MAX, PASSWORD_MIN } from '@pantry-finder/shared'
 const api = useApi()
 const { open, tab, step, hide } = useAuthModal()
 const { fetchMe, requestPasswordReset } = useAuth()
-const { fetchHearts } = useHearts()
+const { fetchSaves } = useSaves()
 const { renderGoogleButton, enabled: googleEnabled } = useGoogleAuth()
 const { signIn: microsoftSignIn, enabled: microsoftEnabled } = useMicrosoftAuth()
 
@@ -107,7 +107,7 @@ async function onResend() {
 async function onSignedIn() {
   close()
   await fetchMe()
-  await fetchHearts()
+  await fetchSaves()
 }
 
 function resetForm() {

@@ -1,6 +1,6 @@
 export default defineNuxtPlugin(async () => {
   const { fetchMe } = useAuth()
-  const { fetchHearts } = useHearts()
+  const { fetchSaves } = useSaves()
   await fetchMe()
-  await fetchHearts()
+  await fetchSaves()
 })

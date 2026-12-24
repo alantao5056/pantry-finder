@@ -9,16 +9,10 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const { isLoggedIn } = useAuth()
-const { show: showAuthModal } = useAuthModal()
-const { isHearted, toggleHeart } = useHearts()
-
 const openNow = computed(() => isOpenNow(props.pantry.schedules))
 const openToday = computed(() => isOpenToday(props.pantry.schedules))
 const allFoods = computed(() => getUniqueFoods(props.pantry.services))
 const uniqueServices = computed(() => getUniqueServices(props.pantry.services))
-const hearted = computed(() => isHearted(props.pantry.id))
-const localCount = ref(props.pantry.heartCount ?? 0)
 const collapsed = ref<Record<string, boolean>>({})
 
 const mapsUrl = computed(() =>
@@ -30,24 +24,11 @@ const reportUrl = computed(() => {
   return `mailto:support@pantryfinder.org?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 })
 
-watch(hearted, (newVal, oldVal) => {
-  if (newVal !== oldVal) localCount.value += newVal ? 1 : -1
-})
-
 watch(() => props.pantry.id, () => {
-  localCount.value = props.pantry.heartCount ?? 0
   collapsed.value = {}
 })
 
 const close = () => emit('close')
-
-const onHeartClick = async () => {
-  if (!isLoggedIn.value) {
-    showAuthModal('login')
-    return
-  }
-  await toggleHeart(props.pantry.id)
-}
 
 const toggleService = (service: Service, index: number) => {
   const key = serviceKey(service, index)
@@ -120,53 +101,20 @@ onBeforeUnmount(() => {
                 </h2>
               </div>
 
-              <div class="pantry-popup-meta">
-                <span class="pantry-popup-meta-icon">
-                  <UIcon name="i-lucide-map-pin" />
-                </span>
-                <span>{{ pantry.address }}</span>
-                <span
-                  v-if="pantry.distance !== undefined"
-                  class="ml-2 inline-flex items-center gap-1.5 font-semibold text-gray-600"
-                >
-                  <UIcon name="i-lucide-navigation" class="size-3 text-[var(--green-mid)]" />
-                  {{ pantry.distance.toFixed(1) }} mi away
-                </span>
-              </div>
-              <div
-                v-if="pantry.phone"
-                class="pantry-popup-meta"
-              >
-                <span class="pantry-popup-meta-icon">
-                  <UIcon name="i-lucide-phone" />
-                </span>
-                <span>{{ pantry.phone }}</span>
-              </div>
-              <div
-                v-if="pantry.email"
-                class="pantry-popup-meta"
-              >
-                <span class="pantry-popup-meta-icon">
-                  <UIcon name="i-lucide-mail" />
-                </span>
-                <a class="break-all hover:text-[var(--green-dark)]" :href="`mailto:${pantry.email}`">{{ pantry.email }}</a>
-              </div>
+              <PantryMeta :pantry="pantry" lines>
+                <template #contact>
+                  <a v-if="pantry.email" class="meta-item meta-item--link" :href="`mailto:${pantry.email}`">
+                    <UIcon name="i-lucide-mail" class="meta-item-icon" />
+                    {{ pantry.email }}
+                  </a>
+                </template>
+              </PantryMeta>
             </div>
           </div>
 
           <div class="pantry-popup-actions">
-            <button
-              type="button"
-              class="popup-action"
-              :class="hearted ? 'popup-action--hearted' : ''"
-              @click="onHeartClick"
-            >
-              <UIcon
-                :name="hearted ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
-                class="size-[15px]"
-              />
-              {{ hearted ? 'Loved' : 'Love' }} &middot; {{ localCount }}
-            </button>
+            <ThanksButton :pantry="pantry" variant="popup" />
+            <SaveButton :pantry-id="pantry.id" variant="popup" />
             <a
               class="popup-action"
               :href="mapsUrl"

@@ -19,7 +19,7 @@ const emit = defineEmits<{
   select: [pantry: Pantry]
 }>()
 
-const { isHearted } = useHearts()
+const { savedIds, isSaved } = useSaves()
 
 const mapEl = ref<HTMLDivElement | null>(null)
 
@@ -38,10 +38,11 @@ const escapeHtml = (s: string) =>
 
 const markerColor = (p: Pantry, selected: boolean): string => {
   if (selected) return 'var(--accent)'
-  if (isHearted(p.id)) return 'var(--danger)'
   if (isOpenNow(p.schedules)) return 'var(--green-dark)'
   return 'var(--text-soft)'
 }
+
+const SAVED_BADGE = '<span class="map-saved-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></span>'
 
 // Teardrop pin with the pantry's first initial (ported from the v2.1 design doc).
 const makeIcon = (p: Pantry, selected: boolean): DivIcon => {
@@ -54,7 +55,7 @@ const makeIcon = (p: Pantry, selected: boolean): DivIcon => {
   const initial = escapeHtml(p.name.charAt(0).toUpperCase())
   return L!.divIcon({
     className: '',
-    html: `<div style="background:${color};color:white;border-radius:50% 50% 50% 0;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;font-size:${selected ? 17 : 15}px;font-weight:700;box-shadow:${shadow};border:${ring};transform:rotate(-45deg)"><span style="transform:rotate(45deg)">${initial}</span></div>`,
+    html: `<div style="position:relative;width:${size}px;height:${size}px"><div style="background:${color};color:white;border-radius:50% 50% 50% 0;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;font-size:${selected ? 17 : 15}px;font-weight:700;box-shadow:${shadow};border:${ring};transform:rotate(-45deg)"><span style="transform:rotate(45deg)">${initial}</span></div>${isSaved(p.id) ? SAVED_BADGE : ''}</div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size],
     popupAnchor: [0, -size + 4],
@@ -113,13 +114,17 @@ const renderMarkers = () => {
   }
 }
 
-// Re-color markers for the current selection and pan to the selected pantry.
-const applySelection = () => {
-  if (!map) return
+const recolorMarkers = () => {
   for (const p of props.pantries) {
     const marker = markersById[p.id]
     if (marker) marker.setIcon(makeIcon(p, p.id === props.selectedId))
   }
+}
+
+// Re-color markers for the current selection and pan to the selected pantry.
+const applySelection = () => {
+  if (!map) return
+  recolorMarkers()
   if (props.selectedId) {
     const sel = props.pantries.find(p => p.id === props.selectedId)
     if (sel && typeof sel.latitude === 'number' && typeof sel.longitude === 'number') {
@@ -157,6 +162,7 @@ onBeforeUnmount(() => {
 
 watch(() => props.pantries, () => renderMarkers())
 watch(() => props.selectedId, () => applySelection())
+watch(savedIds, () => recolorMarkers())
 </script>
 
 <template>
