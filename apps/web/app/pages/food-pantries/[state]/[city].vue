@@ -74,7 +74,7 @@ const pantryCount = computed(() => data.value?.pantryCount ?? 0)
 const totalPages = computed(() => data.value?.totalPages ?? 1)
 const foodTypes = computed(() => getAllFoodTypes(pantries.value))
 const openTodayCount = computed(
-  () => pantries.value.filter(p => isOpenToday(p.schedules)).length,
+  () => pantries.value.filter(p => isOpenToday(p)).length,
 )
 
 // --- SEO ------------------------------------------------------------------

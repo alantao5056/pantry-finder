@@ -1,6 +1,7 @@
 import { Pantry, Schedule, Service } from '@pantry-finder/shared';
 import { PantryDocument, ScheduleSchema, ServiceSchema } from '../models/pantry.schema';
 import { kilometersToMiles } from '../utils/distance.util';
+import { pantryTimeZone } from './timezone.util';
 
 export function mapPantryDocumentToDto(
   doc: PantryDocument,
@@ -25,6 +26,7 @@ export function mapPantryDocumentToDto(
     state: doc.state || undefined,
     latitude: doc.coordinates.latitude,
     longitude: doc.coordinates.longitude,
+    timeZone: pantryTimeZone(doc.state, doc.coordinates.latitude, doc.coordinates.longitude),
     distance: distanceKm !== undefined ? Math.round(kilometersToMiles(distanceKm) * 100) / 100 : undefined,
     phone: doc.phone || undefined,
     email: doc.email || undefined,

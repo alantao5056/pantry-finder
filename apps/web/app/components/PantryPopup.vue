@@ -9,8 +9,8 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const openNow = computed(() => isOpenNow(props.pantry.schedules))
-const openToday = computed(() => isOpenToday(props.pantry.schedules))
+const openNow = computed(() => isOpenNow(props.pantry))
+const openToday = computed(() => isOpenToday(props.pantry))
 const allFoods = computed(() => getUniqueFoods(props.pantry.services))
 const uniqueServices = computed(() => getUniqueServices(props.pantry.services))
 const collapsed = ref<Record<string, boolean>>({})

@@ -55,8 +55,8 @@ useHead(() => {
 
 const heartCount = useHeartCount(() => pantry.value)
 
-const openNow = computed(() => (pantry.value ? isOpenNow(pantry.value.schedules) : false))
-const openToday = computed(() => (pantry.value ? isOpenToday(pantry.value.schedules) : false))
+const openNow = computed(() => (pantry.value ? isOpenNow(pantry.value) : false))
+const openToday = computed(() => (pantry.value ? isOpenToday(pantry.value) : false))
 const allFoods = computed(() => (pantry.value ? getUniqueFoods(pantry.value.services) : []))
 const uniqueServices = computed(() => (pantry.value ? getUniqueServices(pantry.value.services) : []))
 

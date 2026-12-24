@@ -9,8 +9,8 @@ const emit = defineEmits<{
   select: [pantry: Pantry]
 }>()
 
-const openNow = computed(() => isOpenNow(props.pantry.schedules))
-const openToday = computed(() => isOpenToday(props.pantry.schedules))
+const openNow = computed(() => isOpenNow(props.pantry))
+const openToday = computed(() => isOpenToday(props.pantry))
 const days = computed(() => getScheduleDays(props.pantry.schedules))
 const allFoods = computed(() => getUniqueFoods(props.pantry.services))
 const visibleFoods = computed(() => allFoods.value.slice(0, 4))

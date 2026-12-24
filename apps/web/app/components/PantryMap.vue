@@ -38,7 +38,7 @@ const escapeHtml = (s: string) =>
 
 const markerColor = (p: Pantry, selected: boolean): string => {
   if (selected) return 'var(--accent)'
-  if (isOpenNow(p.schedules)) return 'var(--green-dark)'
+  if (isOpenNow(p)) return 'var(--green-dark)'
   return 'var(--text-soft)'
 }
 

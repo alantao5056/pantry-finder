@@ -22,18 +22,36 @@ export function parseTimeMinutes(t: string): number {
   return h * 60 + m
 }
 
-export function isOpenNow(schedules: Schedule[], now: Date = new Date()): boolean {
-  const today = WEEKDAYS[now.getDay()]
-  const minutes = now.getHours() * 60 + now.getMinutes()
+type PantryHours = Pick<Pantry, 'schedules' | 'timeZone'>
+
+const zoneFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function localTime(now: Date, timeZone?: string): { today: string | undefined; minutes: number } {
+  if (!timeZone) {
+    return { today: WEEKDAYS[now.getDay()], minutes: now.getHours() * 60 + now.getMinutes() }
+  }
+  let formatter = zoneFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone, weekday: 'long', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+    })
+    zoneFormatters.set(timeZone, formatter)
+  }
+  const parts = formatter.formatToParts(now)
+  const part = (type: string) => parts.find(p => p.type === type)?.value
+  return { today: part('weekday'), minutes: Number(part('hour')) * 60 + Number(part('minute')) }
+}
+
+export function isOpenNow({ schedules, timeZone }: PantryHours, now: Date = new Date()): boolean {
+  const { today, minutes } = localTime(now, timeZone)
   return schedules.some(s =>
     s.weekDay === today && s.start &&
     minutes >= parseTimeMinutes(s.start) && minutes <= parseTimeMinutes(s.end)
   )
 }
 
-export function isOpenToday(schedules: Schedule[], now: Date = new Date()): boolean {
-  const today = WEEKDAYS[now.getDay()]
-  const minutes = now.getHours() * 60 + now.getMinutes()
+export function isOpenToday({ schedules, timeZone }: PantryHours, now: Date = new Date()): boolean {
+  const { today, minutes } = localTime(now, timeZone)
   return schedules.some((s) => {
     if (s.weekDay !== today || !s.start) return false
     const end = parseTimeMinutes(s.end)
@@ -212,7 +230,7 @@ export function pantryMatchesFilters(
     f.foodType.length
     && !p.services.some(s => s.food.some(food => f.foodType.includes(food)))
   ) return false
-  if (f.openNow && !isOpenNow(p.schedules, now)) return false
+  if (f.openNow && !isOpenNow(p, now)) return false
   return true
 }
 

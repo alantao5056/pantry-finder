@@ -25,6 +25,7 @@ export interface Pantry {
   state?: string;
   latitude: number;
   longitude: number;
+  timeZone?: string;
   distance?: number;
   phone?: string;
   email?: string;
