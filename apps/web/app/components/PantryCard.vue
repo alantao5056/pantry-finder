@@ -48,7 +48,7 @@ const onCardKeydown = (event: KeyboardEvent) => {
         <div class="flex flex-col items-end gap-1 shrink-0">
           <span v-if="openNow" class="status-pill status-pill--open">OPEN NOW</span>
           <span v-else-if="openToday" class="status-pill status-pill--today">OPEN TODAY</span>
-          <span v-else-if="hasSchedules" class="status-pill status-pill--closed">CLOSED TODAY</span>
+          <span v-else-if="hasSchedules" class="status-pill status-pill--closed">CLOSED</span>
         </div>
       </div>
 

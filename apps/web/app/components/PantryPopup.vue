@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
                 <span
                   v-else-if="pantry.schedules.length > 0"
                   class="status-pill status-pill--closed"
-                >CLOSED TODAY</span>
+                >CLOSED</span>
                 <h2 class="text-[clamp(20px,3vw,26px)] font-bold text-gray-900 leading-tight">
                   {{ pantry.name }}
                 </h2>

@@ -30,9 +30,13 @@ const emit = defineEmits<{
           :class="p.id === selectedId ? 'text-[var(--accent-text)]' : 'text-[var(--text-dark)]'"
         >{{ p.name }}</span>
         <span
-          v-if="isOpenToday(p.schedules)"
-          class="shrink-0 bg-[var(--open-wash)] text-[var(--open-text)] text-[10px] font-bold px-[7px] py-0.5 rounded-full"
-        >OPEN</span>
+          v-if="isOpenNow(p.schedules)"
+          class="status-pill status-pill--open"
+        >OPEN NOW</span>
+        <span
+          v-else-if="isOpenToday(p.schedules)"
+          class="status-pill status-pill--today"
+        >OPEN TODAY</span>
       </div>
       <div class="text-[12px] text-[var(--text-soft)] mb-1">{{ p.address }}</div>
       <div

@@ -166,7 +166,7 @@ const serviceProgram = (service: Service) =>
                 <span
                   v-else-if="pantry.schedules.length > 0"
                   class="status-pill status-pill--closed"
-                >CLOSED TODAY</span>
+                >CLOSED</span>
                 <h1 class="text-[clamp(22px,3vw,30px)] font-bold text-gray-900 leading-tight">
                   {{ pantry.name }}
                 </h1>

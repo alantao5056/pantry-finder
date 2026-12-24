@@ -33,7 +33,13 @@ export function isOpenNow(schedules: Schedule[], now: Date = new Date()): boolea
 
 export function isOpenToday(schedules: Schedule[], now: Date = new Date()): boolean {
   const today = WEEKDAYS[now.getDay()]
-  return schedules.some(s => s.weekDay === today && s.start)
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  return schedules.some((s) => {
+    if (s.weekDay !== today || !s.start) return false
+    const end = parseTimeMinutes(s.end)
+    // Missing or midnight end
+    return end <= parseTimeMinutes(s.start) || minutes <= end
+  })
 }
 
 export function getUniqueFoods(services: Service[]): string[] {
