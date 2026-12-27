@@ -109,6 +109,7 @@ export interface PantryDocument {
   // approved submissions.
   source?: string;
   pantryId?: string;
+  submissionId?: string;
   fieldSources?: Partial<Record<TrackedPantryField, FieldProvenance>>;
   // Present iff the pantry is in the crawl queue (tools/crawler/select.ts);
   // null until its first crawl.
@@ -139,6 +140,7 @@ export interface PantryChangeDocument {
   actor: string;
   runId?: string;
   reviewItemId?: string;
+  submissionId?: string;
   // The field mapping that produced the value; marked `needs_recheck` on revert.
   mappingId?: string;
   // This entry undoes that change.
@@ -179,16 +181,13 @@ export interface SuspiciousValuePayload {
   newValue: TargetValue;
 }
 
-// One entry in the unified admin review queue (`review_items`). Every source of
-// "a human needs to decide" lands here, so the admin has a single queue.
+// One entry in the crawler review queue (`review_items`).
 export interface ReviewItemDocument {
   type: ReviewItemType;
   status: ReviewItemStatus;
   // Denormalized for the list view (typically the pantry name / "City, ST").
   title: string;
   subtitle?: string;
-  // type 'user_submission': the source submission.
-  submissionId?: string;
   // The pantry this item created or concerns.
   pantryId?: string;
   // Crawler run that raised the item.

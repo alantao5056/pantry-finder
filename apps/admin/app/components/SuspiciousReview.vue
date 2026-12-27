@@ -95,7 +95,7 @@ const deleteOpen = ref(false)
       </div>
     </template>
 
-    <RejectItemModal v-model:open="rejectOpen" :item-id="id" title="Reject crawled value" @rejected="goNext(id)" />
+    <RejectItemModal v-model:open="rejectOpen" :endpoint="`/admin/review-items/${id}/reject`" title="Reject crawled value" @rejected="goNext(id)" />
     <DeleteReviewItemModal v-model:open="deleteOpen" :item-id="id" />
   </div>
 </template>

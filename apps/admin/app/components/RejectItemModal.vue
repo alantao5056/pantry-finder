@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// Asks for a reason and rejects a review item (any type).
-const props = defineProps<{ itemId: string; title?: string }>()
+const props = defineProps<{ endpoint: string; title?: string }>()
 const emit = defineEmits<{ rejected: [] }>()
 const open = defineModel<boolean>('open', { required: true })
 
@@ -12,7 +11,7 @@ const rejecting = ref(false)
 const reject = async () => {
   rejecting.value = true
   try {
-    await api(`/admin/review-items/${props.itemId}/reject`, { method: 'POST', body: { reason: reason.value } })
+    await api(props.endpoint, { method: 'POST', body: { reason: reason.value } })
     open.value = false
     toast.add({ title: 'Rejected', color: 'success' })
     emit('rejected')

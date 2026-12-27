@@ -149,6 +149,22 @@ const save = async () => {
         </template>
       </p>
 
+      <UCard v-if="detail.submission">
+        <template #header><h2 class="font-semibold">User submitted</h2></template>
+        <dl class="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
+          <dt class="text-(--ui-text-muted)">Submission</dt>
+          <dd>
+            <ULink :to="`/submissions/${detail.submission.id}`" class="font-mono">{{ detail.submission.id }}</ULink>
+          </dd>
+          <dt class="text-(--ui-text-muted)">Submitted</dt>
+          <dd>{{ formatDateTime(detail.submission.submittedAt) }}</dd>
+          <dt class="text-(--ui-text-muted)">Approved</dt>
+          <dd>{{ formatDateTime(detail.submission.approvedAt) }}</dd>
+          <dt class="text-(--ui-text-muted)">Approved by</dt>
+          <dd>{{ detail.submission.approvedBy || '—' }}</dd>
+        </dl>
+      </UCard>
+
       <UAlert
         v-if="crawlerMaintained.length"
         color="info"

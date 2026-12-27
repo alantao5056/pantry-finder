@@ -9,11 +9,14 @@ const adminController = new AdminController();
 router.use(requireAdmin);
 
 router.get('/me', adminController.me.bind(adminController));
+router.get('/submissions', adminController.listSubmissions.bind(adminController));
+router.get('/submissions/:id', adminController.getSubmission.bind(adminController));
+router.post('/submissions/:id/approve', adminController.approveSubmission.bind(adminController));
+router.post('/submissions/:id/reject', adminController.rejectSubmission.bind(adminController));
+router.post('/submissions/:id/send-published-email', adminController.sendPublishedEmail.bind(adminController));
 router.get('/review-items', adminController.listReviewItems.bind(adminController));
 router.get('/review-items/:id', adminController.getReviewItem.bind(adminController));
 router.delete('/review-items/:id', adminController.deleteReviewItem.bind(adminController));
-router.get('/review-items/:id/submission', adminController.getSubmissionReview.bind(adminController));
-router.post('/review-items/:id/approve-submission', adminController.approveSubmission.bind(adminController));
 router.post('/review-items/:id/reject', adminController.rejectReviewItem.bind(adminController));
 router.get('/review-items/:id/mapping', adminController.getMappingReview.bind(adminController));
 router.post('/review-items/:id/confirm-mapping', adminController.confirmMapping.bind(adminController));

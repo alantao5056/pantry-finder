@@ -459,6 +459,10 @@ const serviceProgram = (service: Service) =>
                 <div class="text-[11px] font-medium text-[var(--green-darker)] mt-0.5">followers</div>
               </div>
             </div>
+            <p v-if="pantry.communitySubmitted" class="mt-3 flex items-center gap-1.5 text-[12px] text-gray-500">
+              <UIcon name="i-lucide-user-round" class="size-3.5 shrink-0" />
+              Added by a community member
+            </p>
           </div>
         </div>
       </div>

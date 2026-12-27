@@ -14,8 +14,7 @@ export type ReviewItemType =
   | 'new_pantry'
   | 'match_candidate'
   | 'missing_pantry'
-  | 'suspicious_value'
-  | 'user_submission';
+  | 'suspicious_value';
 
 export type ReviewItemStatus = 'pending' | 'approved' | 'rejected';
 
@@ -25,15 +24,18 @@ export interface AdminProfile {
   lastName: string;
 }
 
-export interface ReviewItemSummary {
+export interface ReviewSummary {
   id: string;
-  type: ReviewItemType;
   status: ReviewItemStatus;
   title: string;
   subtitle?: string;
   createdAt: string;
   resolvedAt?: string;
   resolvedBy?: string;
+}
+
+export interface ReviewItemSummary extends ReviewSummary {
+  type: ReviewItemType;
   /** `new_mapping` items: result of the site address check. */
   addressCheck?: SiteCheckStatus;
   /** `new_mapping` items: result of the site phone check. */
@@ -43,6 +45,11 @@ export interface ReviewItemSummary {
 export interface ListReviewItemsResponse {
   items: ReviewItemSummary[];
   /** Pass back as `cursor` for the next page; absent on the last page. */
+  nextCursor?: string;
+}
+
+export interface ListSubmissionsResponse {
+  submissions: ReviewSummary[];
   nextCursor?: string;
 }
 
@@ -95,10 +102,26 @@ export interface NearbyPantry {
   distanceMeters: number;
 }
 
+export interface PublishedEmailInfo {
+  status: 'sent' | 'failed';
+  at: string;
+  error?: string;
+}
+
+export interface PantrySystemFields {
+  coordinates: { latitude: number; longitude: number };
+  geohash?: string;
+  source?: string;
+  heartCount: number;
+  fieldSources: Partial<Record<string, { source: string; at: string }>>;
+  createdAt?: string;
+  updatedAt?: string;
+  /** Absent: not in the crawl queue; null: not crawled yet. */
+  lastCrawledAt?: string | null;
+}
+
 export interface SubmissionReviewDetail {
-  item: ReviewItemSummary;
-  submissionId: string;
-  submittedAt: string;
+  summary: ReviewSummary;
   submitter: SubmitterInfo;
   draft: PantryDraft;
   /** Geocoded submitted address; null when the geocoder found no match. */
@@ -107,6 +130,10 @@ export interface SubmissionReviewDetail {
   nearby: NearbyPantry[];
   /** Set once approved. */
   pantryId?: string;
+  /** Set once approved, unless the pantry no longer exists. */
+  system?: PantrySystemFields;
+  /** Absent until a send was attempted. */
+  publishedEmail?: PublishedEmailInfo;
   /** Set once rejected. */
   rejectionReason?: string;
 }
@@ -117,6 +144,11 @@ export interface ApproveSubmissionRequest {
 
 export interface ApproveSubmissionResponse {
   pantryId: string;
+  emailSent: boolean;
+}
+
+export interface SendPublishedEmailResponse {
+  emailSent: boolean;
 }
 
 export interface RejectReviewItemRequest {
@@ -531,6 +563,7 @@ export interface PantryChangeSummary {
   actor: string;
   runId?: string;
   reviewItemId?: string;
+  submissionId?: string;
   createdAt: string;
   /** This entry is itself a revert of that change. */
   revertOf?: string;
@@ -562,6 +595,13 @@ export interface PantryMappingSummary {
   url?: string;
 }
 
+export interface PantrySubmissionInfo {
+  id: string;
+  submittedAt?: string;
+  approvedAt?: string;
+  approvedBy?: string;
+}
+
 export interface AdminPantryDetail {
   id: string;
   pantry: PantryDraft;
@@ -569,6 +609,7 @@ export interface AdminPantryDetail {
   fieldSources: Partial<Record<string, { source: string; at: string }>>;
   mappings: PantryMappingSummary[];
   source?: string;
+  submission?: PantrySubmissionInfo;
   /** Absent: not in the crawl queue; null: not crawled yet. */
   lastCrawledAt?: string | null;
   updatedAt?: string;

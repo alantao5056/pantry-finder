@@ -42,6 +42,7 @@ import type {
 export const COLLECTIONS = {
   pantries: 'pantries',
   pantryChanges: 'pantry_changes',
+  pantrySubmissions: 'pantry_submissions',
   reviewItems: 'review_items',
   crawlRuns: 'crawl_runs',
   crawlSources: 'crawl_sources',

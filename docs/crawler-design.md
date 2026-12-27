@@ -130,7 +130,7 @@ New collections:
 | `crawl_sources` | URL | `needsBrowser`, robots result, last fetch time / HTTP status, consecutive-miss count |
 | `field_mappings` | pantry × field | URL, selector, text anchor, row key, target (field or service index), status `active` / `broken` / `needs_recheck`, confirmedBy / confirmedAt |
 | `extraction_cache` | raw-text hash | confirmed parsed value, confirmedBy / confirmedAt |
-| `review_items` | review task | `type`: `new_mapping` / `broken_mapping` / `new_pantry` / `match_candidate` / `missing_pantry` / `suspicious_value` / `user_submission`; region raw text, URL, fetch time; proposed value; status |
+| `review_items` | review task | `type`: `new_mapping` / `broken_mapping` / `new_pantry` / `match_candidate` / `missing_pantry` / `suspicious_value`; region raw text, URL, fetch time; proposed value; status |
 | `pantry_changes` | changed field | pantryId, runId or reviewer, field, old, new, source, timestamp |
 | `pantries_archive` | closed pantry | archived pantry document + closedAt |
 
@@ -141,7 +141,7 @@ Schema changes:
   in prod data but missing from `pantry.schema.ts`.
 - `UserDocument`: add `role` (`'admin'` set manually in Firestore; no
   admin-management UI).
-- `pantry_submissions`: migrated into, or referenced by, `review_items`.
+- `pantry_submissions`: reviewed on its own, separate from `review_items`.
 
 Review items store only the region's raw text, URL, and fetch time — not full
 HTML snapshots. The admin links to the live URL for context.
@@ -226,17 +226,21 @@ Decisions made while building M1, on top of the design above:
   The deploy workflow restarts that unit, so the server (unit, nginx, DNS,
   TLS) must be set up before the first deploy; server config is maintained
   outside this repo.
-- **Submissions → queue:** `pantry_submissions` still stores what the user
-  sent; `POST /pantries/submissions` now also creates the linked
-  `review_items` doc in the same batch. Pre-M1 submissions are queued with
-  `tools/firestore` → `npm run backfill-review-items:<env>`.
+- **Submissions:** `pantry_submissions` holds both what the user sent and its
+  review (status, reviewer, time); the admin lists it at `/submissions`,
+  through `/admin/submissions`. They originally also went through
+  `review_items`; `tools/firestore` → `npm run cleanup-review-items:<env>`
+  removes those leftovers.
 - **Approving a submission:** the admin edits a prefilled form; existing
   pantries within 100 m are shown as possible duplicates. Approval geocodes the
   address, then in one transaction creates the pantry (via `GeoTransaction`,
   so the `g` geohash is written), a `create` entry in `pantry_changes`, and
-  marks both the review item and the submission approved. Fields the admin
+  marks the submission approved. Fields the admin
   changed are attributed to `admin` in `fieldSources`, the rest to
-  `user_submission`. Rejecting requires a reason.
+  `user_submission`. Rejecting requires a reason. The pantry links back through
+  `submissionId`; review time and reviewer stay on the submission. The submitter
+  is then emailed, with the outcome in the submission's `publishedEmail`; a
+  failed email doesn't undo the approval and can be resent from the review page.
 - **Admin API:** `/admin/*`, all behind `requireAdmin` (re-reads
   `users/{email}.role` on every request, uncached). Wire types live in
   `packages/shared/src/admin.ts`.
@@ -244,7 +248,8 @@ Decisions made while building M1, on top of the design above:
   `crawl_runs` (read only; the crawler writes it in M2). `crawl_sources`,
   `field_mappings`, `extraction_cache` and `pantries_archive` are defined in M2
   / M3 alongside the code that uses them.
-- **Index:** `review_items (status ASC, createdAt DESC)` in
+- **Indexes:** `(status ASC, createdAt DESC)` on `review_items` and
+  `pantry_submissions`, in
   `infra/firestore/firestore.indexes.json` (auto-deployed to prod on merge;
   deploy to dev with `npm run deploy-indexes:<env> -- --apply` from
   `tools/firestore`).

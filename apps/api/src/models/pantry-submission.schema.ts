@@ -52,7 +52,6 @@ export interface PantrySubmissionDocument {
   submitterAccountEmail?: string;
 
   // Moderation metadata.
-  // Kept in sync with the linked `review_items` doc, which owns the review.
   status: 'pending' | 'approved' | 'rejected';
   createdAt: Timestamp;
   reviewedAt?: Timestamp;
@@ -60,4 +59,5 @@ export interface PantrySubmissionDocument {
   // The created pantry, once approved.
   pantryId?: string;
   rejectionReason?: string;
+  publishedEmail?: { status: 'sent' | 'failed'; at: Timestamp; error?: string };
 }

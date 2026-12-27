@@ -50,6 +50,7 @@ import { ChangeLogService } from '../services/change-log.service';
 import { LlmCompareError, LlmCompareService, type LlmCompareErrorCode } from '../services/llm-compare.service';
 import { LlmEvalService } from '../services/llm-eval.service';
 import { PantryCacheService } from '../services/pantry-cache.service';
+import { PantrySubmissionService } from '../services/pantry-submission.service';
 import { PantryEditService } from '../services/pantry-edit.service';
 import { RedisStatusService } from '../services/redis-status.service';
 import { ContactMessageService } from '../services/contact-message.service';
@@ -60,11 +61,13 @@ import { MAX_ABOUT, MAX_ARRAY, MAX_STR, str } from '../utils/validation.util';
 const REVIEW_STATUSES: ReviewItemStatus[] = ['pending', 'approved', 'rejected'];
 
 const REVIEW_ERROR_STATUS: Record<string, { status: number; error: string }> = {
-  not_found: { status: 404, error: 'Review item not found.' },
+  not_found: { status: 404, error: 'Not found.' },
   wrong_type: { status: 400, error: 'This review item is of a different type.' },
   invalid: { status: 400, error: 'Invalid request.' },
-  not_pending: { status: 409, error: 'This review item has already been resolved.' },
+  not_pending: { status: 409, error: 'This has already been reviewed.' },
   geocode_failed: { status: 422, error: 'The address could not be geocoded. Correct it and try again.' },
+  not_approved: { status: 409, error: 'This submission has not been approved.' },
+  already_sent: { status: 409, error: 'The submitter has already been emailed.' },
 };
 
 function parseSchedule(raw: unknown): ScheduleDraft | null {
@@ -276,6 +279,7 @@ export class AdminController {
   private readonly llmEvalService = new LlmEvalService();
   private readonly llmCompareService = new LlmCompareService();
   private readonly pantryCacheService = new PantryCacheService();
+  private readonly submissionService = new PantrySubmissionService();
   private readonly pantryEditService = new PantryEditService();
   private readonly redisStatusService = new RedisStatusService();
   private readonly contactMessageService = new ContactMessageService();
@@ -304,9 +308,30 @@ export class AdminController {
     });
   }
 
-  public async getSubmissionReview(req: AuthedRequest, res: Response): Promise<void> {
+  public async rejectReviewItem(req: AuthedRequest, res: Response): Promise<void> {
+    const reason = str((req.body ?? {}).reason);
+    if (!reason) {
+      res.status(400).json({ error: 'A rejection reason is required.' });
+      return;
+    }
     await this.handleReviewErrors(res, async () => {
-      res.json(await this.reviewService.getSubmissionDetail(String(req.params.id)));
+      await this.reviewService.rejectItem(String(req.params.id), reason, req.user!.sub);
+      res.json({ ok: true });
+    });
+  }
+
+  public async listSubmissions(req: AuthedRequest, res: Response): Promise<void> {
+    const status = (req.query.status ?? 'pending') as ReviewItemStatus;
+    if (!REVIEW_STATUSES.includes(status)) {
+      res.status(400).json({ error: `status must be one of ${REVIEW_STATUSES.join(', ')}.` });
+      return;
+    }
+    res.json(await this.submissionService.list(status, str(req.query.cursor, 100) || undefined));
+  }
+
+  public async getSubmission(req: AuthedRequest, res: Response): Promise<void> {
+    await this.handleReviewErrors(res, async () => {
+      res.json(await this.submissionService.getDetail(String(req.params.id)));
     });
   }
 
@@ -317,24 +342,25 @@ export class AdminController {
       return;
     }
     await this.handleReviewErrors(res, async () => {
-      const pantryId = await this.reviewService.approveSubmission(
-        String(req.params.id),
-        parsed.draft,
-        req.user!.sub
-      );
-      res.json({ pantryId });
+      res.json(await this.submissionService.approve(String(req.params.id), parsed.draft, req.user!.sub));
     });
   }
 
-  public async rejectReviewItem(req: AuthedRequest, res: Response): Promise<void> {
+  public async rejectSubmission(req: AuthedRequest, res: Response): Promise<void> {
     const reason = str((req.body ?? {}).reason);
     if (!reason) {
       res.status(400).json({ error: 'A rejection reason is required.' });
       return;
     }
     await this.handleReviewErrors(res, async () => {
-      await this.reviewService.rejectItem(String(req.params.id), reason, req.user!.sub);
+      await this.submissionService.reject(String(req.params.id), reason, req.user!.sub);
       res.json({ ok: true });
+    });
+  }
+
+  public async sendPublishedEmail(req: AuthedRequest, res: Response): Promise<void> {
+    await this.handleReviewErrors(res, async () => {
+      res.json({ emailSent: await this.submissionService.sendPublishedEmail(String(req.params.id)) });
     });
   }
 

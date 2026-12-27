@@ -22,6 +22,7 @@ function loadTemplate(file: string): string {
 
 const verificationHtml = loadTemplate('verification.html');
 const passwordResetHtml = loadTemplate('password-reset.html');
+const pantryPublishedHtml = loadTemplate('pantry-published.html');
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -63,4 +64,24 @@ export async function sendPasswordResetEmail(to: string, firstName: string, toke
   }
   const html = render(passwordResetHtml, { greeting: greetingFor(firstName), link });
   await send(resend, to, 'Reset your PantryFinder password', html);
+}
+
+export async function sendPantryPublishedEmail(
+  to: string,
+  firstName: string,
+  pantryName: string,
+  pantryId: string,
+): Promise<void> {
+  const link = `${WEB_URL}/pantries/${pantryId}`;
+  if (!resend) {
+    console.log(`[email] pantry published notice for ${to}: ${link}`);
+    return;
+  }
+  const html = render(pantryPublishedHtml, {
+    greeting: greetingFor(firstName),
+    pantryName: escapeHtml(pantryName),
+    link,
+    contactLink: `${WEB_URL}/contact`,
+  });
+  await send(resend, to, 'Your pantry is now live on PantryFinder', html);
 }

@@ -34,6 +34,7 @@ export interface Pantry {
   about?: string;
   notes?: string;
   heartCount?: number;
+  communitySubmitted?: boolean;
   schedules: Schedule[];
   services: Service[];
 }

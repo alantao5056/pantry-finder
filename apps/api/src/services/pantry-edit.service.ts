@@ -22,6 +22,7 @@ import { PantryDocument } from '../models/pantry.schema';
 import { invalidatePantryCaches } from '../cache/pantryCaches';
 import { addressFieldsOf, geoHashOf } from '../utils/location.util';
 import { GeoService } from './geo.service';
+import { PantrySubmissionService } from './pantry-submission.service';
 import { ReviewError, oneLineAddress } from './review.service';
 
 type StoredPantry = Omit<PantryDocument, 'id'>;
@@ -56,6 +57,7 @@ function toDraft(p: StoredPantry): PantryDraft {
 export class PantryEditService {
   private readonly pantriesCol = db.collection(COLLECTIONS.pantries);
   private readonly mappingsCol = db.collection(COLLECTIONS.fieldMappings);
+  private readonly submissionService = new PantrySubmissionService();
   private readonly geoService = new GeoService();
 
   /** @throws PantryWriteError */
@@ -81,6 +83,7 @@ export class PantryEditService {
         return { target: m.target, status: m.status, url: m.url };
       }),
       source: pantry.source,
+      submission: pantry.submissionId ? await this.submissionService.getInfo(pantry.submissionId) : undefined,
       lastCrawledAt:
         pantry.lastCrawledAt === undefined ? undefined : (pantry.lastCrawledAt?.toDate().toISOString() ?? null),
       updatedAt: pantry.updatedAt?.toDate().toISOString(),

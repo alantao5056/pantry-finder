@@ -5,7 +5,7 @@ run from your machine against one environment at a time:
 
 - **Backup / import** — dump and restore chosen collections (below)
 - **Deploying indexes** — push `infra/firestore/firestore.indexes.json` to an environment
-- **One-off migrations** — timestamp and review-item backfills, user-email normalization
+- **One-off migrations** — timestamp backfill, review-item cleanup, user-email normalization
 
 Options go after a bare `--` (`npm run deploy-indexes:dev01 -- --apply`).
 Without it npm swallows them (`--apply` never reaches the script, which just
@@ -115,21 +115,18 @@ Additive only, same as CI: indexes that exist in the project but not in the
 file are listed and left alone, never deleted. Deploying only starts the index
 build — see *Index backfill takes time* below.
 
-## Review-item backfill (one-off migration)
+## Review-item cleanup (one-off migration)
 
-The admin review queue lists `review_items`; since crawler/admin M1 the submit
-endpoint creates one alongside every `pantry_submissions` doc. Submissions made
-before that have none and would never appear in the admin. This creates the
-missing `review_items` entry for each pending submission:
+User submissions are now reviewed on `pantry_submissions` itself. This deletes
+the `user_submission` entries they used to have in `review_items`:
 
 ```sh
-npm run backfill-review-items:dev01             # dry run
-npm run backfill-review-items:dev01 -- --apply
+npm run cleanup-review-items:dev01             # dry run
+npm run cleanup-review-items:dev01 -- --apply
 ```
 
-Idempotent (submissions already queued are skipped) and create-only. Run the
-timestamp backfill first if any `pantry_submissions.createdAt` is still a
-string — such submissions are reported and skipped.
+Idempotent. An entry is kept and reported when its submission is missing or has
+a different status. Run it after deploying the API that stopped creating them.
 
 ## User-email normalization (one-off migration)
 

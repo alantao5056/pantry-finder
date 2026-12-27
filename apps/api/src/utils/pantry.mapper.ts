@@ -35,6 +35,7 @@ export function mapPantryDocumentToDto(
     about: doc.aboutUs || undefined,
     notes: doc.notes || undefined,
     heartCount: doc.heartCount || 0,
+    communitySubmitted: doc.source === 'user_submission' || undefined,
     schedules: (doc.schedules || []).map(mapScheduleToDto),
     services: (doc.services || []).map(mapServiceToDto),
   };

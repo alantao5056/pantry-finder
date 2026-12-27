@@ -357,7 +357,7 @@ async function onSubmit() {
 
           <div>
             <label class="field-label" for="ap-notes">Additional Notes</label>
-            <input id="ap-notes" v-model="form.notes" type="text" placeholder="Anything else reviewers should know" class="form-input" />
+            <input id="ap-notes" v-model="form.notes" type="text" placeholder="Shown publicly on the pantry page, e.g. bring an ID" class="form-input" />
           </div>
         </section>
 

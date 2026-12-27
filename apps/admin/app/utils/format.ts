@@ -35,7 +35,6 @@ export const formatDuration = (totalSeconds: number): string => {
 }
 
 export const REVIEW_TYPE_LABELS: Record<ReviewItemType, string> = {
-  user_submission: 'User submission',
   new_mapping: 'New mapping',
   broken_mapping: 'Broken mapping',
   new_pantry: 'New pantry',
@@ -122,6 +121,8 @@ export const SUSPICIOUS_REASON_LABELS: Record<SuspiciousReason, string> = {
   needs_recheck: 'Mapping was reverted before',
   redirect: 'Website redirects elsewhere',
 }
+
+export type SubmittedFieldStatus = 'provided' | 'missing' | 'edited' | 'not_on_form'
 
 export const deepClone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 

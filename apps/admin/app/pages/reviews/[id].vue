@@ -15,14 +15,13 @@ const { data: item, error } = await useAsyncData(
 <template>
   <div class="flex flex-col gap-4">
     <div>
-      <UButton to="/reviews" label="Review queue" icon="i-lucide-arrow-left" color="neutral" variant="link" class="px-0" />
+      <UButton to="/reviews" label="Crawler updates" icon="i-lucide-arrow-left" color="neutral" variant="link" class="px-0" />
     </div>
 
     <UAlert v-if="error" color="error" variant="subtle" :title="apiErrorMessage(error)" />
 
     <template v-if="item">
-      <SubmissionReview v-if="item.type === 'user_submission'" :id="id" />
-      <MappingReview v-else-if="item.type === 'new_mapping'" :id="id" />
+      <MappingReview v-if="item.type === 'new_mapping'" :id="id" />
       <SuspiciousReview v-else-if="item.type === 'suspicious_value'" :id="id" />
       <UAlert
         v-else

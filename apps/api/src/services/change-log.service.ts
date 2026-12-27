@@ -30,6 +30,7 @@ function toSummary(id: string, c: PantryChangeDocument): PantryChangeSummary {
     actor: c.actor,
     runId: c.runId,
     reviewItemId: c.reviewItemId,
+    submissionId: c.submissionId,
     createdAt: c.createdAt.toDate().toISOString(),
     revertOf: c.revertOf,
     revertedAt: c.revertedAt?.toDate().toISOString(),
