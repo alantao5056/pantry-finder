@@ -17,8 +17,8 @@ import { cacheTtl } from './app-config.service';
 // The browse index lives in the precomputed `states`/`cities` Firestore
 // collections, written by the sitemap tool (tools/sitemap) from a single scan
 // of the pantries collection. This service only ever reads those small
-// collections — never scan `pantries` here: at ~14k docs a full scan burns a
-// third of the free-tier daily read quota per cold start.
+// collections — never scan `pantries` here: at ~20k docs a full scan burns
+// 40% of the free-tier daily read quota per cold start.
 const INDEX_TTL = cacheTtl.cityState;
 
 const STATES_KEY = 'all';

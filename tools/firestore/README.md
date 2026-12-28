@@ -172,7 +172,7 @@ Firestore-specific values are tagged so import restores the real types
   (`GOOGLE_APPLICATION_CREDENTIALS`) — no `firebase login` needed. The first
   run downloads firebase-tools, so it needs network access to npm.
 - **Index backfill takes time:** deploying indexes only starts their build;
-  Firestore backfills them in the background (minutes at ~14k docs). Queries
+  Firestore backfills them in the background (minutes at ~20k docs). Queries
   that need a still-building index fail with `FAILED_PRECONDITION` until it
   finishes — check status in the console's Indexes page.
 - **Read quota:** a backup costs one read per document. On prod, `--all` exceeds

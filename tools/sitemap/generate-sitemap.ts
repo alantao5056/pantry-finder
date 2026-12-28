@@ -8,7 +8,7 @@
  *
  * The same single scan also rebuilds the precomputed browse index in Firestore:
  * the `states/{stateSlug}` and `cities/{stateSlug}_{citySlug}` collections that
- * the API's CityService reads instead of scanning all ~14k pantry docs at
+ * the API's CityService reads instead of scanning all ~20k pantry docs at
  * runtime (free-tier read quota). Stale docs (cities/states that disappeared
  * from the dataset) are deleted. Re-run this tool whenever the pantry dataset
  * is re-imported, or the browse index and sitemap go stale together.
@@ -69,7 +69,7 @@ const STATS_PATH = path.resolve(here, '../../apps/web/app/data/site-stats.json')
 const STATIC_PATHS = ['/', '/search', '/food-pantries', '/about', '/contact', '/privacy'];
 
 // Google's sitemap limit is 50,000 URLs per file. Pantries + city/state landing
-// pages together stay well under it, so a single file is correct. If the dataset
+// pages together are at ~26k, so a single file is correct. If the dataset
 // ever approaches this, split into a sitemap index.
 const SITEMAP_URL_LIMIT = 50_000;
 

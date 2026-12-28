@@ -7,7 +7,7 @@ pantry list straight from Firestore, so there's no API endpoint to maintain.
 The same scan also rebuilds the precomputed **browse index** in Firestore — the
 `states/{stateSlug}` and `cities/{stateSlug}_{citySlug}` collections that the API's
 `CityService` queries for the `/food-pantries` pages. The API never scans the full
-`pantries` collection itself (a ~14k-doc scan per cold start would eat the free-tier
+`pantries` collection itself (a ~20k-doc scan per cold start would eat the free-tier
 read quota), so this tool is the only writer of that index: until it has run at least
 once against an environment, the browse endpoints there return empty/404.
 
@@ -59,6 +59,5 @@ It's then served at `https://pantryfinder.org/sitemap.xml`. The deploy workflow
 
 - `<lastmod>` comes from each pantry's `updatedAt` field; pantries without it are listed
   without a `lastmod`.
-- Google's per-file limit is 50,000 URLs. With ~1,400 pantries we're far under it. If the
-  dataset ever approaches that (e.g. after adding city landing pages), split the output
-  into a sitemap index.
+- Google's per-file limit is 50,000 URLs. The output is at ~26k (pantries plus city/state
+  pages). If it approaches the limit, split it into a sitemap index.
