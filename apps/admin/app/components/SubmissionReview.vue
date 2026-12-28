@@ -74,6 +74,13 @@ const mapUrl = computed(() =>
     : '',
 )
 
+const addressMapUrl = computed(() => {
+  const d = draft.value
+  if (!d) return ''
+  const address = `${d.address1}, ${d.city}, ${d.state} ${d.zipCode}`
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+})
+
 const approving = ref(false)
 
 const approve = async () => {
@@ -214,6 +221,7 @@ const rejectOpen = ref(false)
           <div class="flex flex-wrap items-center gap-3">
             <h2 class="font-semibold">Pantry</h2>
             <span class="text-sm text-(--ui-text-muted)">Provided {{ providedCount }} of {{ FORM_FIELDS.length }} form fields</span>
+            <ExternalLinkButton :to="addressMapUrl" label="Address on Google Maps" class="ml-auto" />
           </div>
         </template>
         <fieldset :disabled="!isPending" class="flex flex-col gap-4">
