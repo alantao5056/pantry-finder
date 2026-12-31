@@ -56,9 +56,12 @@ Requires Node.js 22+ and npm 11+.
    ```bash
    JWT_SECRET=<any-secret>
    FIREBASE_SERVICE_ACCOUNT_PATH=<path-to-service-account.json>
+   GOOGLE_CLIENT_ID=<google-client-id>
+   MICROSOFT_CLIENT_ID=<microsoft-client-id>
+   GEOCODIO_API_KEY=<geocodio-api-key>
    ```
 
-   `FIREBASE_SERVICE_ACCOUNT_JSON` (base64-encoded) can be used instead of the path. ZIP code search also needs `API_NINJAS_KEY`, and city search needs `GEOCODIO_API_KEY`.
+   `FIREBASE_SERVICE_ACCOUNT_JSON` (base64-encoded) can be used instead of the path. The API starts without `GEOCODIO_API_KEY`, but pantry search needs it.
 
 3. Start all apps:
 
