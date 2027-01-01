@@ -4,6 +4,12 @@ import { parseEditTarget } from '@pantry-finder/shared'
 export const formatDateTime = (iso?: string): string =>
   iso ? new Date(iso).toLocaleString() : '—'
 
+export const formatDate = (iso?: string): string =>
+  iso ? new Date(iso).toLocaleDateString() : '—'
+
+export const formatTime = (iso?: string): string =>
+  iso ? new Date(iso).toLocaleTimeString() : '—'
+
 /** "512 B", "3.4 KB", "101.2 MB". */
 export const formatBytes = (bytes: number): string => {
   const units = ['B', 'KB', 'MB', 'GB']

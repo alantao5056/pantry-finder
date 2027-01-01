@@ -117,13 +117,23 @@ const onReplyUpdated = (message: ContactMessageSummary) => {
 const hasUnsentReply = (m: ContactMessageSummary) => m.replies.some((r) => !r.emailedAt)
 
 const columns: TableColumn<ContactMessageSummary>[] = [
-  { accessorKey: 'createdAt', header: 'When' },
-  { accessorKey: 'userEmail', header: 'From' },
-  { accessorKey: 'category', header: 'Category' },
-  { accessorKey: 'subject', header: 'Subject' },
+  { accessorKey: 'createdAt', header: 'When', meta: { class: { th: 'w-32' } } },
+  { accessorKey: 'userEmail', header: 'From', meta: { class: { th: 'w-44' } } },
+  { accessorKey: 'category', header: 'Category', meta: { class: { th: 'w-36' } } },
+  { accessorKey: 'subject', header: 'Subject', meta: { class: { th: 'w-40' } } },
   { accessorKey: 'message', header: 'Message' },
-  { id: 'actions', header: '' },
+  { id: 'actions', header: '', meta: { class: { th: 'w-36' } } },
 ]
+
+// Fixed columns on wide screens, stacked rows on narrow ones: never scrolls sideways.
+const tableUi = {
+  base: 'w-full max-lg:block lg:table-fixed',
+  thead: 'max-lg:hidden',
+  tbody: 'max-lg:block',
+  tr: 'max-lg:block max-lg:py-3',
+  th: 'px-3',
+  td: 'px-3 whitespace-normal break-words max-lg:block max-lg:py-1',
+}
 </script>
 
 <template>
@@ -138,10 +148,11 @@ const columns: TableColumn<ContactMessageSummary>[] = [
     <UAlert v-if="error" color="error" variant="subtle" :title="apiErrorMessage(error)" />
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
-      <UTable :data="messages" :columns="columns" :loading="pending" empty="No messages.">
+      <UTable :data="messages" :columns="columns" :loading="pending" :ui="tableUi" empty="No messages.">
         <template #createdAt-cell="{ row }">
-          <div class="whitespace-nowrap">{{ formatDateTime(row.original.createdAt) }}</div>
-          <div class="flex gap-1">
+          <div>{{ formatDate(row.original.createdAt) }}</div>
+          <div>{{ formatTime(row.original.createdAt) }}</div>
+          <div class="flex flex-wrap gap-1">
             <UBadge v-if="row.original.status === 'new'" label="New" color="primary" variant="subtle" size="sm" />
             <UBadge v-if="hasUnsentReply(row.original)" label="Reply not sent" color="error" variant="subtle" size="sm" />
             <UBadge v-else-if="row.original.replies.length" label="Replied" color="success" variant="subtle" size="sm" />
@@ -155,11 +166,11 @@ const columns: TableColumn<ContactMessageSummary>[] = [
           {{ CONTACT_CATEGORY_LABELS[row.original.category] }}
         </template>
         <template #subject-cell="{ row }">
-          <div class="min-w-32 max-w-60 font-medium whitespace-normal break-words">{{ row.original.subject }}</div>
+          <div class="font-medium">{{ row.original.subject }}</div>
         </template>
         <template #message-cell="{ row }">
           <p
-            class="min-w-60 max-w-md text-sm whitespace-pre-wrap break-words"
+            class="text-sm whitespace-pre-wrap break-words"
             :class="{
               'line-clamp-2': !expanded.has(row.original.id),
               'cursor-pointer': expandable.has(row.original.id),
@@ -169,7 +180,7 @@ const columns: TableColumn<ContactMessageSummary>[] = [
           >{{ row.original.message }}</p>
         </template>
         <template #actions-cell="{ row }">
-          <div class="flex flex-col gap-1 w-fit ml-auto">
+          <div class="flex lg:flex-col gap-1 w-fit lg:ml-auto">
             <UButton
               :label="row.original.status === 'new' ? 'Mark read' : 'Mark unread'"
               :icon="row.original.status === 'new' ? 'i-lucide-mail-open' : 'i-lucide-mail'"
