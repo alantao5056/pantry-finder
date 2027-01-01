@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ redirect: '/reviews' })
+definePageMeta({ redirect: '/submissions' })
 </script>
 
 <template>
