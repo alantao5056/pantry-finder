@@ -1,17 +1,6 @@
-<script lang="ts">
-// Shape of one editable schedule row → maps to SubmissionScheduleSchema on submit.
-export interface ScheduleRow {
-  weekDay: string
-  start: string
-  end: string
-  notes: string
-  everyOtherWeek: boolean
-}
-</script>
-
 <script setup lang="ts">
 // Repeatable schedule-row editor, shared by the pantry-level "Operating Hours"
-// and each service's own schedules on the Add-a-Pantry form. The editor owns
+// and each service's own schedules on the pantry forms. The editor owns
 // add/remove; parents just bind a (possibly empty) array via v-model.
 const rows = defineModel<ScheduleRow[]>({ required: true })
 
@@ -20,9 +9,9 @@ const props = withDefaults(defineProps<{ addLabel?: string; showErrors?: boolean
   showErrors: false,
 })
 
-// Day / opens / closes are all required once a row exists.
+// Day / opens / closes are all required in a new row.
 const rowIncomplete = (row: ScheduleRow) =>
-  props.showErrors && (!row.weekDay || !row.start || !row.end)
+  props.showErrors && !isScheduleRowValid(row)
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const HOURS = [
@@ -32,6 +21,10 @@ const HOURS = [
   '3:00 PM', '3:30 PM', '4:00 PM', '4:30 PM', '5:00 PM', '5:30 PM',
   '6:00 PM', '6:30 PM', '7:00 PM', '7:30 PM', '8:00 PM',
 ]
+
+// Imported hours can fall between the listed times.
+const hourOptions = (current: string) =>
+  current && !HOURS.includes(current) ? [current, ...HOURS] : HOURS
 
 const addRow = () =>
   rows.value.push({ weekDay: '', start: '', end: '', notes: '', everyOtherWeek: false })
@@ -47,17 +40,17 @@ const removeRow = (i: number) => rows.value.splice(i, 1)
       style="border-color: var(--border-soft); background: var(--surface-subtle);"
     >
       <div class="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2.5">
-        <select v-model="row.weekDay" class="form-select" :class="{ 'has-error': showErrors && !row.weekDay }" aria-label="Day">
+        <select v-model="row.weekDay" class="form-select" :class="{ 'has-error': rowIncomplete(row) && !row.weekDay }" aria-label="Day">
           <option value="">Day</option>
           <option v-for="d in WEEKDAYS" :key="d" :value="d">{{ d }}</option>
         </select>
-        <select v-model="row.start" class="form-select" :class="{ 'has-error': showErrors && !row.start }" aria-label="Opens">
+        <select v-model="row.start" class="form-select" :class="{ 'has-error': rowIncomplete(row) && !row.start }" aria-label="Opens">
           <option value="">Opens</option>
-          <option v-for="h in HOURS" :key="h" :value="h">{{ h }}</option>
+          <option v-for="h in hourOptions(row.start)" :key="h" :value="h">{{ h }}</option>
         </select>
-        <select v-model="row.end" class="form-select" :class="{ 'has-error': showErrors && !row.end }" aria-label="Closes">
+        <select v-model="row.end" class="form-select" :class="{ 'has-error': rowIncomplete(row) && !row.end }" aria-label="Closes">
           <option value="">Closes</option>
-          <option v-for="h in HOURS" :key="h" :value="h">{{ h }}</option>
+          <option v-for="h in hourOptions(row.end)" :key="h" :value="h">{{ h }}</option>
         </select>
         <button
           type="button"
@@ -83,8 +76,7 @@ const removeRow = (i: number) => rows.value.splice(i, 1)
 
     <button
       type="button"
-      class="inline-flex items-center gap-2 px-[18px] py-2.5 rounded-[10px] text-[13px] font-semibold self-start"
-      style="border: 1.5px dashed var(--green-soft); background: var(--green-light); color: var(--green-dark);"
+      class="btn-dashed self-start"
       @click="addRow"
     >
       <span class="text-base leading-none">+</span> {{ props.addLabel }}

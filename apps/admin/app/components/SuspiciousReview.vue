@@ -49,6 +49,13 @@ const deleteOpen = ref(false)
         <UButton label="Edit pantry" icon="i-lucide-pencil" size="xs" color="neutral" variant="outline" :to="`/pantries/${detail.pantryId}`" />
         <span class="text-sm text-(--ui-text-muted)">{{ targetLabel(detail.target, detail.serviceNames) }}</span>
       </div>
+      <UAlert
+        v-if="detail.claimed"
+        color="info"
+        variant="subtle"
+        title="This pantry is claimed"
+        description="The crawler no longer updates it. Applying this may overwrite what its claimant maintains."
+      />
       <div class="flex flex-wrap gap-2">
         <UBadge
           v-for="r in detail.reasons"

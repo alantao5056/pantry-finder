@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import type { ReviewItemStatus, ReviewItemSummary, ReviewSummary } from '@pantry-finder/shared'
+import type { ClaimListFilter, ReviewItemSummary, ReviewSummary } from '@pantry-finder/shared'
 import type { TableColumn, TableRow } from '@nuxt/ui'
 
 // The review columns beyond ReviewSummary exist only for crawler items.
-type Row = ReviewSummary & Partial<ReviewItemSummary>
+type Row = Omit<ReviewSummary, 'status'> & Partial<Omit<ReviewItemSummary, 'status'>>
 
 const props = defineProps<{
   title: string
   basePath: string
   showType?: boolean
-  load: (status: ReviewItemStatus, cursor?: string) => Promise<{ rows: Row[]; nextCursor?: string }>
+  showEnded?: boolean
+  load(status: ClaimListFilter, cursor?: string): Promise<{ rows: Row[]; nextCursor?: string }>
 }>()
 const route = useRoute()
 const router = useRouter()
@@ -19,11 +20,12 @@ const tabs = [
   { label: 'Pending', value: 'pending' },
   { label: 'Approved', value: 'approved' },
   { label: 'Rejected', value: 'rejected' },
+  ...(props.showEnded ? [{ label: 'Ended', value: 'ended' }] : []),
 ]
 
-const status = computed<ReviewItemStatus>({
-  get: () => (['approved', 'rejected'].includes(route.query.status as string)
-    ? route.query.status as ReviewItemStatus
+const status = computed<ClaimListFilter>({
+  get: () => (tabs.some((t) => t.value === route.query.status)
+    ? route.query.status as ClaimListFilter
     : 'pending'),
   set: (value) => router.replace({ query: { status: value } }),
 })

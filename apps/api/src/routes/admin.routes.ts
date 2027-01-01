@@ -14,6 +14,17 @@ router.get('/submissions/:id', adminController.getSubmission.bind(adminControlle
 router.post('/submissions/:id/approve', adminController.approveSubmission.bind(adminController));
 router.post('/submissions/:id/reject', adminController.rejectSubmission.bind(adminController));
 router.post('/submissions/:id/send-published-email', adminController.sendPublishedEmail.bind(adminController));
+router.get('/claims', adminController.listClaims.bind(adminController));
+router.get('/claims/:id', adminController.getClaim.bind(adminController));
+router.post('/claims/:id/approve', adminController.approveClaim.bind(adminController));
+router.post('/claims/:id/reject', adminController.rejectClaim.bind(adminController));
+router.post('/claims/:id/revoke', adminController.revokeClaim.bind(adminController));
+router.post('/claims/:id/resend-email', adminController.resendClaimEmail.bind(adminController));
+router.get('/pantry-updates', adminController.listPantryUpdates.bind(adminController));
+router.get('/pantry-updates/:id', adminController.getPantryUpdate.bind(adminController));
+router.post('/pantry-updates/:id/approve', adminController.approvePantryUpdate.bind(adminController));
+router.post('/pantry-updates/:id/reject', adminController.rejectPantryUpdate.bind(adminController));
+router.post('/pantry-updates/:id/resend-email', adminController.resendPantryUpdateEmail.bind(adminController));
 router.get('/review-items', adminController.listReviewItems.bind(adminController));
 router.get('/review-items/:id', adminController.getReviewItem.bind(adminController));
 router.delete('/review-items/:id', adminController.deleteReviewItem.bind(adminController));

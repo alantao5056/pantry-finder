@@ -9,6 +9,7 @@ import {
   type TargetValue,
   type TextTarget,
 } from './crawl.js';
+import type { ServiceDraft } from './admin.js';
 import { stableStringify } from './values.js';
 
 export type ServiceTextField = 'name' | 'categoryDescription' | 'foodProgramTypeDescription';
@@ -16,14 +17,17 @@ export type ServiceTextField = 'name' | 'categoryDescription' | 'foodProgramType
 export type EditTarget =
   | MappingTarget
   | 'name'
+  | 'services'
   | `services.${number}.${ServiceTextField}`
   | `services.${number}.foodOfferings`;
 
-export type EditValue = TargetValue | string[];
+/** `services` is the whole list, for changes that add or remove a service. */
+export type EditValue = TargetValue | string[] | ServiceDraft[];
 
 export type ParsedEditTarget =
   | ParsedTarget
   | { kind: 'name' }
+  | { kind: 'services' }
   | { kind: 'serviceText'; serviceIndex: number; field: ServiceTextField }
   | { kind: 'serviceOfferings'; serviceIndex: number };
 
@@ -33,6 +37,7 @@ export function parseEditTarget(target: string): ParsedEditTarget | null {
   const parsed = parseTarget(target);
   if (parsed) return parsed;
   if (target === 'name') return { kind: 'name' };
+  if (target === 'services') return { kind: 'services' };
   const m = SERVICE_EDIT_TARGET.exec(target);
   if (!m) return null;
   const serviceIndex = Number(m[1]);
@@ -54,11 +59,13 @@ export function editTargetField(target: EditTarget): TextTarget | 'name' | 'sche
 
 export function emptyEditValue(target: EditTarget): EditValue {
   const kind = parseEditTarget(target)?.kind;
-  return kind === 'schedules' || kind === 'serviceOfferings' ? [] : '';
+  return kind === 'schedules' || kind === 'serviceOfferings' || kind === 'services' ? [] : '';
 }
 
 export function normalizeEditValue(target: EditTarget, value: EditValue): EditValue {
   const kind = parseEditTarget(target)?.kind;
+  // Stored services carry fields beyond ServiceDraft; the list is kept as is.
+  if (kind === 'services') return value;
   if (kind === 'serviceOfferings') return (value as string[]).map((v) => v.trim()).filter(Boolean);
   if (kind === 'name' || kind === 'serviceText') return (value as string).trim();
   return normalizeTargetValue(target as MappingTarget, value as TargetValue);

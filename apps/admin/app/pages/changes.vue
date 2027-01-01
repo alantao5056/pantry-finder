@@ -206,6 +206,15 @@ const revertRun = async () => {
             class="px-0 ml-2"
             :to="`/submissions/${row.original.submissionId}`"
           />
+          <UButton
+            v-if="row.original.updateId"
+            label="Update"
+            size="xs"
+            color="neutral"
+            variant="link"
+            class="px-0 ml-2"
+            :to="`/pantry-updates/${row.original.updateId}`"
+          />
         </template>
         <template #actions-cell="{ row }">
           <UBadge v-if="row.original.revertedAt" label="Reverted" color="neutral" variant="subtle" />

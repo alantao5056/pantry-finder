@@ -147,6 +147,13 @@ const deleteOpen = ref(false)
         <ExternalLinkButton :to="detail.website" :label="detail.website" />
         <span class="text-sm text-(--ui-text-muted)">Fetched {{ formatDateTime(detail.fetchedAt) }}</span>
       </div>
+      <UAlert
+        v-if="detail.claimed"
+        color="info"
+        variant="subtle"
+        title="This pantry is claimed"
+        description="The crawler no longer updates it. Applying this may overwrite what its claimant maintains."
+      />
       <p class="text-sm text-(--ui-text-muted)">
         For each field, pick the page region its value should come from, or "Not on this site".
         The crawler keeps reading confirmed regions and applies changes automatically.

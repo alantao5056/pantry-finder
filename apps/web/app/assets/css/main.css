@@ -440,6 +440,22 @@ button:not(:disabled),
     border-bottom: 1px solid var(--border-soft);
   }
 
+  .form-section-title { color: var(--text-dark); font-size: 17px; font-weight: 600; line-height: 1.25; }
+  .form-section-sub { margin-top: 2px; color: var(--text-soft); font-size: 13px; }
+
+  .btn-dashed {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1.5px dashed var(--green-soft);
+    border-radius: 10px;
+    background: white;
+    color: var(--green-dark);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
   /* Account Settings. */
   .account-heading {
     margin-bottom: 20px;
@@ -597,6 +613,7 @@ button:not(:disabled),
   .tag-pill--green { background: var(--green-wash); color: var(--green-dark); }
   .tag-pill--white { background: white; color: var(--green-dark); }
   .tag-pill--warm { background: var(--accent-wash); color: var(--accent-text); }
+  .tag-pill--muted { background: var(--surface-muted); color: var(--text-soft); }
 
   /* Category pill (landing page) — lift + shadow on hover are layered on top
      of the shared green hover state. */
@@ -934,7 +951,7 @@ button:not(:disabled),
   }
 
   /* ──────────────────────────────────────────────────────────
-     Pantry detail page (pages/pantries/[id].vue)
+     Pantry detail page (pages/pantries/[id]/index.vue)
      ────────────────────────────────────────────────────────── */
 
   /* White surface used for every content + sidebar card. */
@@ -1110,6 +1127,16 @@ button:not(:disabled),
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 280px;
+  }
+
+  .page-shell { @apply min-h-[calc(100dvh-4rem-1px)] font-sans; background: var(--cream-light); }
+  .page-band { background: white; border-bottom: 1px solid var(--border-soft); }
+  .page-column { @apply max-w-[760px] mx-auto px-6; }
+  .page-title {
+    color: var(--text-dark);
+    font-size: clamp(26px, 3.5vw, 32px);
+    font-weight: 700;
+    line-height: 1.25;
   }
 
   /* About page section heading and body text. */

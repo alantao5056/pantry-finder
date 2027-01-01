@@ -11,6 +11,10 @@ import {
   SUBMISSION_WINDOW_MS,
   CONTACT_LIMIT,
   CONTACT_WINDOW_MS,
+  CLAIM_LIMIT,
+  CLAIM_WINDOW_MS,
+  PANTRY_UPDATE_LIMIT,
+  PANTRY_UPDATE_WINDOW_MS,
   BROWSE_BURST_LIMIT,
   BROWSE_BURST_WINDOW_MS,
   BROWSE_HOURLY_LIMIT,
@@ -289,6 +293,15 @@ export const rateLimitVerifySend = attemptLimit('verify-send', byIp, VERIFY_SEND
 
 /** Per-IP limit on checking codes and reset links. Fails open. */
 export const rateLimitVerifyCheck = attemptLimit('verify-check', byIp, VERIFY_CHECK_LIMIT, VERIFY_CHECK_WINDOW_MS);
+
+export const rateLimitClaim = attemptLimit('claim', byUser, CLAIM_LIMIT, CLAIM_WINDOW_MS);
+
+export const rateLimitPantryUpdate = attemptLimit(
+  'pantry-update',
+  byUser,
+  PANTRY_UPDATE_LIMIT,
+  PANTRY_UPDATE_WINDOW_MS
+);
 
 export const rateLimitPasswordChange = attemptLimit(
   'password-change',

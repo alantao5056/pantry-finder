@@ -165,8 +165,20 @@ const save = async () => {
         </dl>
       </UCard>
 
+      <UCard v-if="detail.claimants.length">
+        <template #header><h2 class="font-semibold">Claimants</h2></template>
+        <ul class="flex flex-col gap-2 text-sm">
+          <li v-for="c in detail.claimants" :key="c.claimId" class="flex flex-wrap items-center gap-3">
+            <span>{{ c.name }} · {{ c.email }}</span>
+            <span class="text-(--ui-text-muted)">Approved {{ formatDateTime(c.approvedAt) }}</span>
+            <UButton :to="`/claims/${c.claimId}`" label="View or revoke" size="xs" color="neutral" variant="outline" class="ml-auto" />
+          </li>
+        </ul>
+        <p class="mt-3 text-sm text-(--ui-text-muted)">The crawler skips this pantry while it is claimed.</p>
+      </UCard>
+
       <UAlert
-        v-if="crawlerMaintained.length"
+        v-if="crawlerMaintained.length && !detail.claimants.length"
         color="info"
         variant="subtle"
         icon="i-lucide-bot"

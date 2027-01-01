@@ -5,6 +5,7 @@
 // stored record itself, so there is no public-facing remapping to hide behind.
 // Timestamps travel as ISO strings.
 
+import type { PantryClaimant } from './claims.js';
 import type { MappingTarget, TargetValue } from './crawl.js';
 import type { EditTarget, EditValue } from './edit-targets.js';
 
@@ -498,6 +499,7 @@ export interface MappingReviewDetail {
   phoneCheck?: SiteCheck;
   /** Service names by index, for labelling `services.<i>.schedules` targets. */
   serviceNames: string[];
+  claimed: boolean;
   fields: MappingReviewField[];
   rejectionReason?: string;
 }
@@ -540,6 +542,7 @@ export interface SuspiciousReviewDetail {
   proposedValue: TargetValue;
   /** Service names by index, for labelling `services.<i>.schedules` targets. */
   serviceNames: string[];
+  claimed: boolean;
   rejectionReason?: string;
 }
 
@@ -564,6 +567,7 @@ export interface PantryChangeSummary {
   runId?: string;
   reviewItemId?: string;
   submissionId?: string;
+  updateId?: string;
   createdAt: string;
   /** This entry is itself a revert of that change. */
   revertOf?: string;
@@ -610,6 +614,8 @@ export interface AdminPantryDetail {
   mappings: PantryMappingSummary[];
   source?: string;
   submission?: PantrySubmissionInfo;
+  /** Approved claimants; the pantry isn't crawled while it has any. */
+  claimants: PantryClaimant[];
   /** Absent: not in the crawl queue; null: not crawled yet. */
   lastCrawledAt?: string | null;
   updatedAt?: string;

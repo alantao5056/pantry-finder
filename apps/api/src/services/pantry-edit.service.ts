@@ -1,7 +1,6 @@
 import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import type {
   AdminPantryDetail,
-  PantryDraft,
   UpdatePantryRequest,
   UpdatePantryResponse,
 } from '@pantry-finder/shared';
@@ -21,50 +20,28 @@ import { db } from '../config/firebase';
 import { PantryDocument } from '../models/pantry.schema';
 import { invalidatePantryCaches } from '../cache/pantryCaches';
 import { addressFieldsOf, geoHashOf } from '../utils/location.util';
+import { toPantryDraft } from '../utils/pantry-draft.util';
 import { GeoService } from './geo.service';
+import { PantryClaimService } from './pantry-claim.service';
 import { PantrySubmissionService } from './pantry-submission.service';
 import { ReviewError, oneLineAddress } from './review.service';
 
 type StoredPantry = Omit<PantryDocument, 'id'>;
-
-function toDraft(p: StoredPantry): PantryDraft {
-  return {
-    name: p.name,
-    address1: p.address1,
-    address2: p.address2,
-    city: p.city,
-    state: p.state,
-    zipCode: p.zipCode,
-    phone: p.phone,
-    email: p.email,
-    website: p.website,
-    aboutUs: p.aboutUs,
-    contactName: p.contactName,
-    notes: p.notes,
-    schedules: p.schedules ?? [],
-    services: (p.services ?? []).map((s) => ({
-      name: s.name,
-      categoryDescription: s.categoryDescription,
-      foodProgramTypeDescription: s.foodProgramTypeDescription,
-      foodOfferings: s.foodOfferings ?? [],
-      notes: s.notes,
-      schedules: s.schedules ?? [],
-    })),
-  };
-}
 
 /** Manual pantry edits from the admin; logged and revertible like crawler writes. */
 export class PantryEditService {
   private readonly pantriesCol = db.collection(COLLECTIONS.pantries);
   private readonly mappingsCol = db.collection(COLLECTIONS.fieldMappings);
   private readonly submissionService = new PantrySubmissionService();
+  private readonly claimService = new PantryClaimService();
   private readonly geoService = new GeoService();
 
   /** @throws PantryWriteError */
   public async getDetail(id: string): Promise<AdminPantryDetail> {
-    const [snap, mappingSnap] = await Promise.all([
+    const [snap, mappingSnap, claimants] = await Promise.all([
       this.pantriesCol.doc(id).get(),
       this.mappingsCol.where('pantryId', '==', id).get(),
+      this.claimService.listClaimants(id),
     ]);
     if (!snap.exists) throw new PantryWriteError('not_found', 'Pantry not found.');
     const pantry = snap.data() as StoredPantry;
@@ -75,7 +52,7 @@ export class PantryEditService {
     }
     return {
       id,
-      pantry: toDraft(pantry),
+      pantry: toPantryDraft(pantry),
       coordinates: { latitude: pantry.coordinates.latitude, longitude: pantry.coordinates.longitude },
       fieldSources,
       mappings: mappingSnap.docs.map((d) => {
@@ -84,6 +61,7 @@ export class PantryEditService {
       }),
       source: pantry.source,
       submission: pantry.submissionId ? await this.submissionService.getInfo(pantry.submissionId) : undefined,
+      claimants,
       lastCrawledAt:
         pantry.lastCrawledAt === undefined ? undefined : (pantry.lastCrawledAt?.toDate().toISOString() ?? null),
       updatedAt: pantry.updatedAt?.toDate().toISOString(),

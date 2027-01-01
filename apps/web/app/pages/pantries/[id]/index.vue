@@ -432,6 +432,14 @@ const serviceProgram = (service: Service) =>
             </div>
           </div>
 
+          <div class="detail-card p-5">
+            <div class="detail-eyebrow">Do you run this pantry?</div>
+            <p class="form-note mb-4">Claim it to help keep its information up to date.</p>
+            <NuxtLink :to="`${pantryPath(pantry)}/claim`" rel="nofollow" class="btn-secondary btn--sm">
+              Claim this pantry
+            </NuxtLink>
+          </div>
+
           <!-- Available food card -->
           <div v-if="allFoods.length > 0" class="detail-card p-5">
             <div class="detail-eyebrow">Available Food</div>

@@ -1,25 +1,6 @@
 <script setup lang="ts">
 import { US_STATES } from '@pantry-finder/shared'
 
-// ScheduleRow is structurally identical to the type exported by
-// ScheduleRowsEditor.vue; redeclared here to avoid a cross-file type import.
-interface ScheduleRow {
-  weekDay: string
-  start: string
-  end: string
-  notes: string
-  everyOtherWeek: boolean
-}
-
-interface ServiceRow {
-  name: string
-  category: string
-  program: string
-  foods: string[]
-  notes: string
-  schedules: ScheduleRow[]
-}
-
 const api = useApi()
 const { user } = useAuth()
 
@@ -30,46 +11,11 @@ usePageSeo({
   path: '/add-pantry',
 })
 
-// ── Option lists (mapped to the Firestore pantry schema) ──────────────────
-const FOOD_OPTIONS = [
-  'Dairy', 'Eggs', 'Fruits & Vegetables', 'Meat',
-  'Shelf Stable/Non-Perishable Goods', 'Prepared Food / Grab and Go',
-  'Household Products', 'Toiletries / Hygiene Products',
-  'Pet Food / Supplies', 'Diapers', 'Bread & Bakery', 'Other',
-]
-
-// Categories match the buckets the pantry detail page colour-codes.
-const SERVICE_CATEGORIES = [
-  'Food Program',
-  'Healthcare Screenings/Referrals',
-  'Housing Assistance',
-  'Tax/Financial Support',
-  'Other',
-]
-
-// Common service names (datalist hints) + the category each implies, used to
-// auto-fill the category when the submitter picks a known service.
-const SERVICE_NAME_CATEGORY: Record<string, string> = {
-  'Food Distribution': 'Food Program',
-  'Hot/Cold Meal Program': 'Food Program',
-  'Mobile Pantry': 'Food Program',
-  'Senior Box Program': 'Food Program',
-  'Healthcare Screenings/Referrals': 'Healthcare Screenings/Referrals',
-  'Housing Assistance': 'Housing Assistance',
-  'Tax/Financial Support': 'Tax/Financial Support',
-  'SNAP Assistance': 'Other',
-}
-const SERVICE_NAME_OPTIONS = Object.keys(SERVICE_NAME_CATEGORY)
-
 const RELATIONSHIPS = [
   'Pantry Staff / Operator', 'Volunteer', 'Community Member', 'Neighbor / Friend', 'Other',
 ]
 
-// US state codes for the State field. Shared with the API + browse pages so the
-// form can only submit a code that resolves to a real /food-pantries/{state}.
-const STATE_CODES = Object.keys(US_STATES).map((c) => c.toUpperCase()).sort()
-const STATE_CODE_SET = new Set(STATE_CODES)
-const isValidState = (s: string) => STATE_CODE_SET.has(s.trim().toUpperCase())
+const isValidState = (s: string) => s.trim().toLowerCase() in US_STATES
 
 // ── Form state ────────────────────────────────────────────────────────────
 const form = reactive({
@@ -94,24 +40,7 @@ const form = reactive({
 const schedules = ref<ScheduleRow[]>([])
 
 // Services — each with its own foods + schedules (PantryDocument.services).
-const newService = (): ServiceRow => ({
-  name: '', category: '', program: '', foods: [], notes: '', schedules: [],
-})
 const services = ref<ServiceRow[]>([])
-
-const addService = () => services.value.push(newService())
-const removeService = (i: number) => services.value.splice(i, 1)
-
-function onServiceNameChange(service: ServiceRow) {
-  const known = SERVICE_NAME_CATEGORY[service.name.trim()]
-  if (known && !service.category) service.category = known
-}
-
-function toggleFood(service: ServiceRow, food: string) {
-  const i = service.foods.indexOf(food)
-  if (i === -1) service.foods.push(food)
-  else service.foods.splice(i, 1)
-}
 
 // Prefill submitter info for logged-in users (still editable + required).
 watchEffect(() => {
@@ -134,11 +63,9 @@ const serverError = ref<string | null>(null)
 
 const hasTextErrors = computed(() => Object.values(errors).some(Boolean))
 
-// A schedule row is complete only with a day, open time, and close time.
-const scheduleComplete = (r: ScheduleRow) => !!(r.weekDay && r.start && r.end)
 const allSchedulesValid = computed(() =>
-  schedules.value.every(scheduleComplete) &&
-  services.value.every((s) => s.schedules.every(scheduleComplete)),
+  schedules.value.every(isScheduleRowValid) &&
+  services.value.every((s) => s.schedules.every(isScheduleRowValid)),
 )
 // Every added service must be named.
 const allServicesValid = computed(() => services.value.every((s) => s.name.trim() !== ''))
@@ -258,140 +185,14 @@ async function onSubmit() {
           </span>
         </div>
 
-        <!-- Pantry Information -->
-        <section class="form-section-card">
-          <div class="form-section-head">
-            <div>
-              <div class="text-[17px] font-semibold leading-tight" style="color: var(--text-dark);">Pantry Information</div>
-              <div class="text-[13px] mt-0.5" style="color: var(--text-soft);">Required details to identify and locate the pantry</div>
-            </div>
-          </div>
-
-          <div class="mb-[18px]">
-            <label class="field-label field-label-required" for="ap-name">Pantry Name</label>
-            <input
-              id="ap-name"
-              v-model="form.name"
-              type="text"
-              placeholder="e.g. Newton Community Food Pantry"
-              class="form-input"
-              :class="{ 'has-error': errors.name }"
-              @input="clearError('name')"
-            />
-            <p v-if="errors.name" class="field-error">Pantry name is required.</p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-3.5 mb-[18px]">
-            <div>
-              <label class="field-label field-label-required" for="ap-street">Street Address</label>
-              <input
-                id="ap-street"
-                v-model="form.street"
-                type="text"
-                placeholder="e.g. 1000 Commonwealth Avenue"
-                class="form-input"
-                :class="{ 'has-error': errors.street }"
-                @input="clearError('street')"
-              />
-              <p v-if="errors.street" class="field-error">Street address is required.</p>
-            </div>
-            <div>
-              <label class="field-label" for="ap-addr2">Suite / Unit</label>
-              <input id="ap-addr2" v-model="form.address2" type="text" placeholder="Suite 200" class="form-input" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr] gap-3.5 mb-[18px]">
-            <div>
-              <label class="field-label field-label-required" for="ap-city">City</label>
-              <input
-                id="ap-city"
-                v-model="form.city"
-                type="text"
-                placeholder="e.g. Newton"
-                class="form-input"
-                :class="{ 'has-error': errors.city }"
-                @input="clearError('city')"
-              />
-              <p v-if="errors.city" class="field-error">City is required.</p>
-            </div>
-            <div>
-              <label class="field-label field-label-required" for="ap-state">State</label>
-              <select
-                id="ap-state"
-                v-model="form.state"
-                class="form-select"
-                :class="{ 'has-error': errors.state }"
-                @change="clearError('state')"
-              >
-                <option value="">State</option>
-                <option v-for="c in STATE_CODES" :key="c" :value="c">{{ c }}</option>
-              </select>
-              <p v-if="errors.state" class="field-error">State is required.</p>
-            </div>
-            <div>
-              <label class="field-label field-label-required" for="ap-zip">ZIP Code</label>
-              <input
-                id="ap-zip"
-                v-model="form.zipCode"
-                type="text"
-                placeholder="02459"
-                class="form-input"
-                :class="{ 'has-error': errors.zipCode }"
-                @input="clearError('zipCode')"
-              />
-              <p v-if="errors.zipCode" class="field-error">ZIP code is required.</p>
-            </div>
-          </div>
-
-          <div class="mb-[18px]">
-            <label class="field-label" for="ap-about">About this Pantry</label>
-            <textarea
-              id="ap-about"
-              v-model="form.about"
-              rows="3"
-              placeholder="Any helpful context: parking, entrance location, languages spoken, eligibility requirements…"
-              class="form-textarea"
-            />
-          </div>
-
-          <div>
-            <label class="field-label" for="ap-notes">Additional Notes</label>
-            <input id="ap-notes" v-model="form.notes" type="text" placeholder="Shown publicly on the pantry page, e.g. bring an ID" class="form-input" />
-          </div>
-        </section>
-
-        <!-- Contact Information -->
-        <section class="form-section-card">
-          <div class="form-section-head">
-            <div>
-              <div class="text-[17px] font-semibold leading-tight" style="color: var(--text-dark);">Contact Information</div>
-              <div class="text-[13px] mt-0.5" style="color: var(--text-soft);">Optional. Helps visitors reach the pantry</div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-[18px]">
-            <div>
-              <label class="field-label" for="ap-phone">Phone Number</label>
-              <input id="ap-phone" v-model="form.phone" type="tel" placeholder="617-555-0100" class="form-input" />
-            </div>
-            <div>
-              <label class="field-label" for="ap-contact">Contact Person</label>
-              <input id="ap-contact" v-model="form.contactName" type="text" placeholder="e.g. Maria Lopez" class="form-input" />
-            </div>
-          </div>
-          <div>
-            <label class="field-label" for="ap-website">Website</label>
-            <input id="ap-website" v-model="form.website" type="url" placeholder="https://www.example.org" class="form-input" />
-          </div>
-        </section>
+        <PantryDetailsFields :details="form" :errors="errors" />
 
         <!-- Operating Hours (pantry-level) -->
         <section class="form-section-card">
           <div class="form-section-head">
             <div>
-              <div class="text-[17px] font-semibold leading-tight" style="color: var(--text-dark);">Operating Hours</div>
-              <div class="text-[13px] mt-0.5" style="color: var(--text-soft);">General pantry hours. Service-specific hours can be added per service below.</div>
+              <div class="form-section-title">Operating Hours</div>
+              <div class="form-section-sub">General pantry hours. Service-specific hours can be added per service below.</div>
             </div>
           </div>
 
@@ -408,123 +209,19 @@ async function onSubmit() {
         <section class="form-section-card">
           <div class="form-section-head">
             <div>
-              <div class="text-[17px] font-semibold leading-tight" style="color: var(--text-dark);">Services</div>
-              <div class="text-[13px] mt-0.5" style="color: var(--text-soft);">Add each service the pantry runs, with its food types and its own hours</div>
+              <div class="form-section-title">Services</div>
+              <div class="form-section-sub">Add each service the pantry runs, with its food types and its own hours</div>
             </div>
           </div>
-
-          <p v-if="services.length === 0" class="text-[13px] mb-4" style="color: var(--text-soft);">
-            No services added yet. Add a service (e.g. “Food Distribution”) to describe what the
-            pantry offers and when.
-          </p>
-
-          <div
-            v-for="(service, si) in services"
-            :key="si"
-            class="rounded-[10px] border p-4 sm:p-5 mb-4"
-            style="border-color: var(--border-soft); background: var(--green-light);"
-          >
-            <div class="flex items-center justify-between gap-3 mb-4">
-              <span class="font-semibold text-[14px]" style="color: var(--text-dark);">Service {{ si + 1 }}</span>
-              <button
-                type="button"
-                class="inline-flex items-center gap-1.5 text-[12px] font-medium"
-                style="color: var(--danger);"
-                @click="removeService(si)"
-              >
-                <UIcon name="i-lucide-trash-2" class="size-3.5" /> Remove
-              </button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-[18px]">
-              <div>
-                <label class="field-label field-label-required" :for="`svc-name-${si}`">Service Name</label>
-                <input
-                  :id="`svc-name-${si}`"
-                  v-model="service.name"
-                  type="text"
-                  list="svc-name-options"
-                  placeholder="e.g. Food Distribution"
-                  class="form-input"
-                  :class="{ 'has-error': attempted && !service.name.trim() }"
-                  @change="onServiceNameChange(service)"
-                />
-                <p v-if="attempted && !service.name.trim()" class="field-error">Service name is required.</p>
-              </div>
-              <div>
-                <label class="field-label" :for="`svc-cat-${si}`">Category</label>
-                <select :id="`svc-cat-${si}`" v-model="service.category" class="form-select">
-                  <option value="">Select a category…</option>
-                  <option v-for="c in SERVICE_CATEGORIES" :key="c" :value="c">{{ c }}</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-[18px]">
-              <div>
-                <label class="field-label" :for="`svc-prog-${si}`">Program Type</label>
-                <input
-                  :id="`svc-prog-${si}`"
-                  v-model="service.program"
-                  type="text"
-                  placeholder="e.g. Choice Pantry, Pre-packed box"
-                  class="form-input"
-                />
-              </div>
-              <div>
-                <label class="field-label" :for="`svc-notes-${si}`">Service Notes</label>
-                <input
-                  :id="`svc-notes-${si}`"
-                  v-model="service.notes"
-                  type="text"
-                  placeholder="e.g. ID required, residents only"
-                  class="form-input"
-                />
-              </div>
-            </div>
-
-            <div class="mb-[18px]">
-              <label class="field-label">Food Available</label>
-              <div class="flex flex-wrap gap-2.5">
-                <label
-                  v-for="f in FOOD_OPTIONS"
-                  :key="f"
-                  class="check-pill"
-                  :class="{ 'is-checked': service.foods.includes(f) }"
-                >
-                  <input
-                    type="checkbox"
-                    :checked="service.foods.includes(f)"
-                    class="accent-[var(--green-dark)] w-3.5 h-3.5"
-                    @change="toggleFood(service, f)"
-                  />
-                  {{ f }}
-                </label>
-              </div>
-            </div>
-
-            <div>
-              <label class="field-label">Service Hours</label>
-              <ScheduleRowsEditor v-model="service.schedules" add-label="Add a time slot" :show-errors="attempted" />
-            </div>
-          </div>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 px-[18px] py-2.5 rounded-[10px] text-[13px] font-semibold"
-            style="border: 1.5px dashed var(--green-soft); background: white; color: var(--green-dark);"
-            @click="addService"
-          >
-            <span class="text-base leading-none">+</span> Add a service
-          </button>
+          <PantryServicesEditor v-model="services" :show-errors="attempted" />
         </section>
 
         <!-- Your Information -->
         <section class="form-section-card">
           <div class="form-section-head">
             <div>
-              <div class="text-[17px] font-semibold leading-tight" style="color: var(--text-dark);">Your Information</div>
-              <div class="text-[13px] mt-0.5" style="color: var(--text-soft);">Required so we can verify the listing and follow up if needed</div>
+              <div class="form-section-title">Your Information</div>
+              <div class="form-section-sub">Required so we can verify the listing and follow up if needed</div>
             </div>
           </div>
 
@@ -609,11 +306,6 @@ async function onSubmit() {
           >{{ submitting ? 'Submitting…' : 'Submit Pantry' }}</button>
         </div>
       </form>
-
-      <!-- Shared datalist of common service names for every service-name input. -->
-      <datalist id="svc-name-options">
-        <option v-for="n in SERVICE_NAME_OPTIONS" :key="n" :value="n" />
-      </datalist>
     </template>
 
     <FooterSimple />

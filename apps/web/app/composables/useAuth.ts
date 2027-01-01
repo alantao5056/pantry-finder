@@ -4,6 +4,7 @@ export interface AuthUser {
   lastName: string
   picture?: string
   hasPassword: boolean
+  hasClaims: boolean
 }
 
 export const useAuth = () => {

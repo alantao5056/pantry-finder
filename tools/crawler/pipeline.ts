@@ -136,7 +136,11 @@ export class PantryCrawler {
     // the crawl queue (a `--pantry` run) stays outside it.
     if (this.apply && pantry.lastCrawledAt !== undefined) {
       try {
-        await this.db.collection(COLLECTIONS.pantries).doc(id).update({ lastCrawledAt: Timestamp.now() });
+        await this.db.runTransaction(async (tx) => {
+          const ref = this.db.collection(COLLECTIONS.pantries).doc(id);
+          // A claim approved mid-run took it out of the queue.
+          if (!(await tx.get(ref)).get('claimed')) tx.update(ref, { lastCrawledAt: Timestamp.now() });
+        });
       } catch (err) {
         this.error(id, `lastCrawledAt: ${errorMessage(err)}`);
       }
@@ -276,7 +280,7 @@ export class PantryCrawler {
    * the review would — active mappings, extraction cache, pantry update with
    * change-log entries — and files the review item already approved, so the
    * decision stays visible in the admin.
-   * @returns Number of pantry fields changed; null if the pantry is gone.
+   * @returns Number of pantry fields changed; null if the pantry is gone or was just claimed.
    */
   private async autoConfirm(
     id: string,
@@ -293,6 +297,7 @@ export class PantryCrawler {
       const snap = await tx.get(pantryRef);
       if (!snap.exists) return null;
       const fresh = snap.data() as StoredPantry;
+      if (fresh.claimed) return null;
       const now = Timestamp.now();
 
       const updates: FieldUpdate[] = [];
@@ -449,6 +454,7 @@ export class PantryCrawler {
       const snap = await tx.get(pantryRef);
       if (!snap.exists) return 0;
       const fresh = snap.data() as StoredPantry;
+      if (fresh.claimed) return 0;
       const freshPlan = planFieldUpdates(fresh, [{ target: m.target, value, mappingId: m.id }]);
       const now = Timestamp.now();
       writeFieldUpdates(tx, this.db, pantryRef, fresh, freshPlan, {

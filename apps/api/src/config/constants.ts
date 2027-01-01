@@ -30,6 +30,14 @@ export const SUBMISSION_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
 export const CONTACT_LIMIT = 5;
 export const CONTACT_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+// Pantry claims, per signed-in user.
+export const CLAIM_LIMIT = 10;
+export const CLAIM_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+// Updates to claimed pantries (edits of a pending one included), per signed-in user.
+export const PANTRY_UPDATE_LIMIT = 30;
+export const PANTRY_UPDATE_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+
 // Email verification.
 export const VERIFY_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const VERIFY_RESEND_COOLDOWN_MS = 60 * 1000; // 1 minute

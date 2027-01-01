@@ -5,6 +5,8 @@ const route = useRoute()
 
 const LINKS = [
   { label: 'Submissions', to: '/submissions', icon: 'i-lucide-inbox' },
+  { label: 'Claims', to: '/claims', icon: 'i-lucide-badge-check' },
+  { label: 'Pantry updates', to: '/pantry-updates', icon: 'i-lucide-pencil-line' },
   { label: 'Crawler updates', to: '/reviews', icon: 'i-lucide-list-checks' },
   { label: 'Pantries', to: '/pantries', icon: 'i-lucide-store' },
   { label: 'Crawler', to: '/crawler', icon: 'i-lucide-bot' },
@@ -29,7 +31,7 @@ const links = computed(() =>
       </div>
       <div class="border-t border-(--ui-border)">
         <div class="mx-auto max-w-6xl px-4 overflow-x-auto">
-          <UNavigationMenu :items="links" :ui="{ list: 'justify-between', item: 'shrink-0' }" class="-mx-2.5 *:flex-1" />
+          <UNavigationMenu :items="links" :ui="{ list: 'justify-between', item: 'shrink-0', link: 'px-1.5' }" class="-mx-1.5 *:flex-1" />
         </div>
       </div>
     </header>

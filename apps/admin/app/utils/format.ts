@@ -1,4 +1,4 @@
-import type { EditTarget, LlmCompareStatus, ReviewItemStatus, ReviewItemType, ServiceTextField, SiteCheckStatus, SuspiciousReason, TextTarget } from '@pantry-finder/shared'
+import type { ClaimStatus, EditTarget, LlmCompareStatus, PantryUpdateStatus, ReviewItemStatus, ReviewItemType, ServiceTextField, SiteCheckStatus, SuspiciousReason, TextTarget } from '@pantry-finder/shared'
 import { parseEditTarget } from '@pantry-finder/shared'
 
 export const formatDateTime = (iso?: string): string =>
@@ -49,6 +49,23 @@ export const REVIEW_STATUS_COLORS: Record<ReviewItemStatus, 'warning' | 'success
   rejected: 'neutral',
 }
 
+export const CLAIM_STATUS_COLORS: Record<ClaimStatus, 'warning' | 'success' | 'neutral'> = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'neutral',
+  withdrawn: 'neutral',
+  released: 'neutral',
+  revoked: 'neutral',
+}
+
+export const UPDATE_STATUS_COLORS: Record<PantryUpdateStatus, 'warning' | 'success' | 'neutral'> = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'neutral',
+  withdrawn: 'neutral',
+  void: 'neutral',
+}
+
 export const ADDRESS_CHECK_LABELS: Record<SiteCheckStatus, string> = {
   match: 'Address match',
   mismatch: 'Address mismatch',
@@ -88,6 +105,7 @@ export const targetLabel = (target: EditTarget, serviceNames: string[] = []): st
   if (!parsed) return target
   if (parsed.kind === 'text') return TEXT_TARGET_LABELS[parsed.field]
   if (parsed.kind === 'name') return 'Name'
+  if (parsed.kind === 'services') return 'Services'
   if (parsed.kind === 'schedules' && parsed.serviceIndex === null) return 'Hours (pantry)'
   const index = parsed.serviceIndex!
   const service = serviceNames[index] ?? `service #${index + 1}`

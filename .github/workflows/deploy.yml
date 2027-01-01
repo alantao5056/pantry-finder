@@ -70,6 +70,7 @@ jobs:
             GA_API_SECRET=${{ secrets.GA_API_SECRET }}
             REDIS_URL=redis://127.0.0.1:6379
             RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
+            ADMIN_NOTIFY_EMAIL=${{ secrets.ADMIN_NOTIFY_EMAIL }}
             EOF
 
             cd ${{ secrets.REMOTE_TARGET }}/apps/web

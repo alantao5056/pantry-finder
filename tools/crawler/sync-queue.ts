@@ -1,7 +1,7 @@
 /**
  * Syncs the crawl queue (see select.ts): a pantry is in it iff its
  * `lastCrawledAt` field is present, and it belongs in it iff it has a usable
- * website on a site no other pantry uses. This script reconciles the two:
+ * website on a site no other pantry uses and isn't claimed. This script reconciles the two:
  *
  *   belongs, field absent     → lastCrawledAt: null (never crawled; goes first)
  *   doesn't belong, field set → lastCrawledAt deleted

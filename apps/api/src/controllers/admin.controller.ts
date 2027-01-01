@@ -3,6 +3,7 @@ import type {
   AddressFields,
   AppConfig,
   CacheTtlMinutes,
+  ClaimListFilter,
   ConfirmMappingField,
   CrawlRunMode,
   EditTarget,
@@ -17,15 +18,18 @@ import type {
   ScheduleDraft,
   ServiceDraft,
   TargetValue,
+  UpdateListFilter,
   UpdatePantryField,
 } from '@pantry-finder/shared';
 import {
+  CLAIM_LIST_FILTERS,
   DEFAULT_CRAWL_LIMIT,
   DEFAULT_LLM_PROVIDER,
   LLM_PROVIDERS,
   MAX_CACHE_TTL_MINUTES,
   MAX_CRAWL_LIMIT,
   MIN_CACHE_TTL_MINUTES,
+  UPDATE_LIST_FILTERS,
   isEditTarget,
   isLlmProvider,
   isMappingTarget,
@@ -50,6 +54,8 @@ import { ChangeLogService } from '../services/change-log.service';
 import { LlmCompareError, LlmCompareService, type LlmCompareErrorCode } from '../services/llm-compare.service';
 import { LlmEvalService } from '../services/llm-eval.service';
 import { PantryCacheService } from '../services/pantry-cache.service';
+import { PantryClaimService } from '../services/pantry-claim.service';
+import { PantryUpdateService } from '../services/pantry-update.service';
 import { PantrySubmissionService } from '../services/pantry-submission.service';
 import { PantryEditService } from '../services/pantry-edit.service';
 import { RedisStatusService } from '../services/redis-status.service';
@@ -66,8 +72,9 @@ const REVIEW_ERROR_STATUS: Record<string, { status: number; error: string }> = {
   invalid: { status: 400, error: 'Invalid request.' },
   not_pending: { status: 409, error: 'This has already been reviewed.' },
   geocode_failed: { status: 422, error: 'The address could not be geocoded. Correct it and try again.' },
-  not_approved: { status: 409, error: 'This submission has not been approved.' },
-  already_sent: { status: 409, error: 'The submitter has already been emailed.' },
+  not_approved: { status: 409, error: 'This is not approved.' },
+  changed: { status: 409, error: 'This changed since you opened it. Reload and try again.' },
+  already_sent: { status: 409, error: 'The user has already been emailed.' },
 };
 
 function parseSchedule(raw: unknown): ScheduleDraft | null {
@@ -147,6 +154,8 @@ function parseTargetValue(target: MappingTarget, raw: unknown): TargetValue | nu
 /** An edit-target value from the admin: a schedule list, a food-offerings list or text, matching the target. */
 function parseEditValue(target: EditTarget, raw: unknown): EditValue | null {
   const kind = parseEditTarget(target)?.kind;
+  // The admin edits services field by field.
+  if (kind === 'services') return null;
   if (kind === 'schedules') return Array.isArray(raw) ? parseSchedules(raw) : null;
   if (kind === 'serviceOfferings') {
     return Array.isArray(raw) ? raw.map((f) => str(f, 100)).filter(Boolean).slice(0, MAX_ARRAY) : null;
@@ -280,6 +289,8 @@ export class AdminController {
   private readonly llmCompareService = new LlmCompareService();
   private readonly pantryCacheService = new PantryCacheService();
   private readonly submissionService = new PantrySubmissionService();
+  private readonly claimService = new PantryClaimService();
+  private readonly pantryUpdateService = new PantryUpdateService();
   private readonly pantryEditService = new PantryEditService();
   private readonly redisStatusService = new RedisStatusService();
   private readonly contactMessageService = new ContactMessageService();
@@ -361,6 +372,103 @@ export class AdminController {
   public async sendPublishedEmail(req: AuthedRequest, res: Response): Promise<void> {
     await this.handleReviewErrors(res, async () => {
       res.json({ emailSent: await this.submissionService.sendPublishedEmail(String(req.params.id)) });
+    });
+  }
+
+  public async listClaims(req: AuthedRequest, res: Response): Promise<void> {
+    const status = (req.query.status ?? 'pending') as ClaimListFilter;
+    if (!CLAIM_LIST_FILTERS.includes(status)) {
+      res.status(400).json({ error: `status must be one of ${CLAIM_LIST_FILTERS.join(', ')}.` });
+      return;
+    }
+    res.json(await this.claimService.list(status, str(req.query.cursor, 100) || undefined));
+  }
+
+  public async getClaim(req: AuthedRequest, res: Response): Promise<void> {
+    await this.handleReviewErrors(res, async () => {
+      res.json(await this.claimService.getDetail(String(req.params.id)));
+    });
+  }
+
+  public async approveClaim(req: AuthedRequest, res: Response): Promise<void> {
+    await this.handleReviewErrors(res, async () => {
+      res.json({ emailSent: await this.claimService.approve(String(req.params.id), req.user!.sub) });
+    });
+  }
+
+  public async rejectClaim(req: AuthedRequest, res: Response): Promise<void> {
+    const reason = str((req.body ?? {}).reason, MAX_ABOUT);
+    if (!reason) {
+      res.status(400).json({ error: 'A rejection reason is required.' });
+      return;
+    }
+    await this.handleReviewErrors(res, async () => {
+      res.json({ emailSent: await this.claimService.reject(String(req.params.id), reason, req.user!.sub) });
+    });
+  }
+
+  public async revokeClaim(req: AuthedRequest, res: Response): Promise<void> {
+    const reason = str((req.body ?? {}).reason, MAX_ABOUT);
+    if (!reason) {
+      res.status(400).json({ error: 'A reason is required.' });
+      return;
+    }
+    await this.handleReviewErrors(res, async () => {
+      res.json({ emailSent: await this.claimService.revoke(String(req.params.id), reason, req.user!.sub) });
+    });
+  }
+
+  public async resendClaimEmail(req: AuthedRequest, res: Response): Promise<void> {
+    await this.handleReviewErrors(res, async () => {
+      res.json({ emailSent: await this.claimService.resendEmail(String(req.params.id)) });
+    });
+  }
+
+  public async listPantryUpdates(req: AuthedRequest, res: Response): Promise<void> {
+    const status = (req.query.status ?? 'pending') as UpdateListFilter;
+    if (!UPDATE_LIST_FILTERS.includes(status)) {
+      res.status(400).json({ error: `status must be one of ${UPDATE_LIST_FILTERS.join(', ')}.` });
+      return;
+    }
+    res.json(await this.pantryUpdateService.list(status, str(req.query.cursor, 100) || undefined));
+  }
+
+  public async getPantryUpdate(req: AuthedRequest, res: Response): Promise<void> {
+    await this.handleReviewErrors(res, async () => {
+      res.json(await this.pantryUpdateService.getDetail(String(req.params.id)));
+    });
+  }
+
+  public async approvePantryUpdate(req: AuthedRequest, res: Response): Promise<void> {
+    const { revision, pantryUpdatedAt } = (req.body ?? {}) as Record<string, unknown>;
+    if (!Number.isInteger(revision)) {
+      res.status(400).json({ error: 'revision is required.' });
+      return;
+    }
+    await this.handleReviewErrors(res, async () => {
+      const emailSent = await this.pantryUpdateService.approve(
+        String(req.params.id),
+        { revision: revision as number, pantryUpdatedAt: str(pantryUpdatedAt, 40) || undefined },
+        req.user!.sub,
+      );
+      res.json({ emailSent });
+    });
+  }
+
+  public async rejectPantryUpdate(req: AuthedRequest, res: Response): Promise<void> {
+    const message = str((req.body ?? {}).reason, MAX_ABOUT);
+    if (!message) {
+      res.status(400).json({ error: 'A reason or requested changes are required.' });
+      return;
+    }
+    await this.handleReviewErrors(res, async () => {
+      res.json({ emailSent: await this.pantryUpdateService.reject(String(req.params.id), message, req.user!.sub) });
+    });
+  }
+
+  public async resendPantryUpdateEmail(req: AuthedRequest, res: Response): Promise<void> {
+    await this.handleReviewErrors(res, async () => {
+      res.json({ emailSent: await this.pantryUpdateService.resendEmail(String(req.params.id)) });
     });
   }
 

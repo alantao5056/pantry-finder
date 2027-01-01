@@ -14,12 +14,13 @@ const fullName = computed(() =>
   [user.value?.firstName, user.value?.lastName].filter(Boolean).join(' ')
 )
 
-const accountItems: DropdownMenuItem[][] = [
+const accountItems = computed<DropdownMenuItem[][]>(() => [
   [{ type: 'label', slot: 'account' as const }],
+  ...(user.value?.hasClaims ? [[{ label: 'My Pantries', icon: 'i-lucide-store', to: '/my-pantries' }]] : []),
   [{ label: 'Account Settings', icon: 'i-lucide-settings', to: '/account' }],
   [{ label: 'Contact Us', icon: 'i-lucide-mail', to: '/contact' }],
   [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: onLogout }],
-]
+])
 
 const navLinks = computed(() => [
   { label: 'Find Pantries', href: '/search', type: 'route' as const },

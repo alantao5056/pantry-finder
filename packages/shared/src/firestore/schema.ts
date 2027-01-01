@@ -29,7 +29,7 @@ import type { EditTarget } from '../edit-targets.js';
 // Where a pantry field's current value came from. `import` is the original
 // bulk import; the rest are written by the admin/crawler pipeline
 // (see docs/crawler-design.md). Crawled data outranks the original import.
-export type FieldSource = 'import' | 'user_submission' | 'crawler' | 'admin';
+export type FieldSource = 'import' | 'user_submission' | 'crawler' | 'admin' | 'claimant';
 
 // Pantry fields whose provenance is tracked in `fieldSources`.
 export type TrackedPantryField =
@@ -114,6 +114,8 @@ export interface PantryDocument {
   // Present iff the pantry is in the crawl queue (tools/crawler/select.ts);
   // null until its first crawl.
   lastCrawledAt?: Timestamp | null;
+  // Has an approved claim (`pantry_claims`); the crawler leaves it alone.
+  claimed?: boolean;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -141,6 +143,7 @@ export interface PantryChangeDocument {
   runId?: string;
   reviewItemId?: string;
   submissionId?: string;
+  updateId?: string;
   // The field mapping that produced the value; marked `needs_recheck` on revert.
   mappingId?: string;
   // This entry undoes that change.

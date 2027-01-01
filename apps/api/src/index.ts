@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.routes';
 import heartsRoutes from './routes/hearts.routes';
 import savesRoutes from './routes/saves.routes';
 import adminRoutes from './routes/admin.routes';
+import claimsRoutes from './routes/claims.routes';
 import contactRoutes from './routes/contact.routes';
 import { trackApiUsage } from './middleware/analytics.middleware';
 import { requestLog } from './middleware/requestLog.middleware';
@@ -37,6 +38,7 @@ app.use('/states', statesRouter);
 app.use('/hearts', heartsRoutes);
 app.use('/saves', savesRoutes);
 app.use('/contact', contactRoutes);
+app.use('/claims', claimsRoutes);
 app.use('/admin', adminRoutes);
 
 const server = app.listen(port, () => {

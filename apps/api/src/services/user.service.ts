@@ -15,7 +15,7 @@ import {
 
 const scryptAsync = promisify<string, string, number, Buffer>(scrypt);
 
-const USERS_COLLECTION = 'users';
+export const USERS_COLLECTION = 'users';
 const SCRYPT_KEYLEN = 64;
 
 type CreateUserResult =
@@ -73,6 +73,7 @@ function toProfile(user: UserDocument): UserProfile {
     lastName: user.lastName,
     picture: user.picture,
     hasPassword: hasUsablePassword(user),
+    hasClaims: user.hasClaims === true,
   };
 }
 
@@ -96,6 +97,7 @@ export interface UserProfile {
   lastName: string;
   picture?: string;
   hasPassword: boolean;
+  hasClaims: boolean;
 }
 
 export interface GoogleProfile {

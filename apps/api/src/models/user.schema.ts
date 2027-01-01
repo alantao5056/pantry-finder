@@ -17,6 +17,8 @@ export interface UserDocument {
   // Grants access to the admin site (apps/admin) via requireAdmin. Set by hand
   // in Firestore — deliberately no API or UI writes it.
   role?: 'admin';
+  // Has ever submitted a pantry claim; never unset.
+  hasClaims?: boolean;
   // Password sign-in only. Missing = unverified.
   emailVerified?: boolean;
   // Pending code, stored as an HMAC.

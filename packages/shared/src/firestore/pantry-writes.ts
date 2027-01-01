@@ -43,6 +43,8 @@ export const COLLECTIONS = {
   pantries: 'pantries',
   pantryChanges: 'pantry_changes',
   pantrySubmissions: 'pantry_submissions',
+  pantryClaims: 'pantry_claims',
+  pantryUpdates: 'pantry_updates',
   reviewItems: 'review_items',
   crawlRuns: 'crawl_runs',
   crawlSources: 'crawl_sources',
@@ -130,6 +132,7 @@ export function getTargetValue(pantry: StoredPantry, target: EditTarget): EditVa
   if (!parsed) return undefined;
   if (parsed.kind === 'text') return pantry[parsed.field];
   if (parsed.kind === 'name') return pantry.name;
+  if (parsed.kind === 'services') return pantry.services as EditValue | undefined;
   if (parsed.kind === 'schedules') {
     return parsed.serviceIndex === null ? pantry.schedules ?? [] : pantry.services?.[parsed.serviceIndex]?.schedules;
   }
@@ -196,6 +199,7 @@ export interface WriteContext {
   now: Timestamp;
   runId?: string;
   reviewItemId?: string;
+  updateId?: string;
   /** Set when these writes undo that change. */
   revertOf?: string;
 }
@@ -220,10 +224,13 @@ export function writeFieldUpdates(
       // An emptied optional field is removed rather than stored as ''.
       update[parsed.field] = c.newValue === '' && parsed.field !== 'phone' ? FieldValue.delete() : c.newValue;
       // A new website goes to the front of the crawl queue; a cleared one
-      // leaves it (tools/crawler/select.ts).
-      if (parsed.field === 'website') update.lastCrawledAt = c.newValue === '' ? FieldValue.delete() : null;
+      // leaves it (tools/crawler/select.ts). Claimed pantries are never in it.
+      if (parsed.field === 'website' && !pantry.claimed) update.lastCrawledAt = c.newValue === '' ? FieldValue.delete() : null;
     } else if (parsed.kind === 'name') {
       update.name = c.newValue;
+    } else if (parsed.kind === 'services') {
+      services = pruneUndefined(c.newValue) as ServiceSchema[];
+      update.services = services;
     } else if (parsed.kind === 'schedules' && parsed.serviceIndex === null) {
       update.schedules = pruneUndefined(c.newValue);
     } else {
@@ -259,6 +266,7 @@ export function writeFieldUpdates(
       actor: ctx.actor,
       runId: ctx.runId,
       reviewItemId: ctx.reviewItemId,
+      updateId: ctx.updateId,
       mappingId: c.mappingId,
       revertOf: ctx.revertOf,
       createdAt: ctx.now,
@@ -325,6 +333,7 @@ export function writeAddressUpdate(
     actor: ctx.actor,
     runId: ctx.runId,
     reviewItemId: ctx.reviewItemId,
+    updateId: ctx.updateId,
     revertOf: ctx.revertOf,
     createdAt: ctx.now,
   };

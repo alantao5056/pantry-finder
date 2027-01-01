@@ -71,6 +71,7 @@ export class MappingReviewService {
       storedPhone: pantry.phone || undefined,
       phoneCheck: payload.phoneCheck,
       serviceNames: (pantry.services ?? []).map((s) => s.name),
+      claimed: pantry.claimed === true,
       fields: payload.proposals.map((p) => ({
         target: p.target,
         currentValue: getTargetValue(pantry, p.target) ?? emptyValue(p.target),
@@ -202,6 +203,7 @@ export class MappingReviewService {
       currentValue: getTargetValue(pantry, s.target) ?? emptyValue(s.target),
       proposedValue: s.newValue,
       serviceNames: (pantry.services ?? []).map((sv) => sv.name),
+      claimed: pantry.claimed === true,
       rejectionReason: item.rejectionReason,
     };
   }

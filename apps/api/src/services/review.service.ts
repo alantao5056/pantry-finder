@@ -18,7 +18,11 @@ export type ReviewErrorCode =
   | 'geocode_failed'
   | 'invalid'
   | 'not_approved'
-  | 'already_sent';
+  | 'already_sent'
+  | 'already_claimed'
+  | 'claim_ended'
+  | 'changed'
+  | 'no_changes';
 
 export class ReviewError extends Error {
   constructor(public readonly code: ReviewErrorCode) {

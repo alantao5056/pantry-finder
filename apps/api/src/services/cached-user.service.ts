@@ -1,13 +1,9 @@
-import { createCache } from "../cache/createCache";
-import { cacheTtl } from "./app-config.service";
+import { userProfileCache } from "../cache/userCache";
 import { UserService, UserProfile, GoogleProfile, MicrosoftProfile } from "./user.service";
 
 export class CachedUserService {
   private readonly inner: UserService;
-  private readonly profileCache = createCache<UserProfile>("pf:user:profile:", {
-    ttlMs: cacheTtl.user,
-    max: 1000,
-  });
+  private readonly profileCache = userProfileCache();
 
   constructor(inner: UserService) {
     this.inner = inner;

@@ -8,6 +8,8 @@ export * from './crawl.js';
 export * from './edit-targets.js';
 export * from './cache-keys.js';
 export * from './contact.js';
+export * from './claims.js';
+export * from './pantry-updates.js';
 export * from './account.js';
 export * from './app-urls.js';
 export * from './hearts.js';

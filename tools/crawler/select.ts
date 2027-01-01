@@ -7,7 +7,8 @@
  * field is present (null = never crawled, which sorts first). Deciding who is
  * in needs every pantry's site, so it's done by sync-queue.ts (a full scan, run
  * by hand) instead of on every run; the API adds a pantry whose website is
- * set, and removes it when the website is cleared.
+ * set, and removes it when the website is cleared. A claimed pantry is never in
+ * it; the API moves it out and back in as claims are approved and end.
  */
 import type { DocumentSnapshot, Firestore } from 'firebase-admin/firestore';
 import { COLLECTIONS } from '@pantry-finder/shared/firestore';
@@ -39,13 +40,14 @@ function toTarget(doc: DocumentSnapshot): CrawlTarget | null {
 /**
  * The `limit` least recently crawled pantries of the crawl queue (never-crawled
  * first, then by id), so successive runs rotate through every site. With
- * `pantryId`, just that pantry (the caller vouches it's single-site).
+ * `pantryId`, just that pantry (the caller vouches it's single-site). Claimed
+ * pantries are skipped either way.
  */
 export async function selectPantries(db: Firestore, limit: number, pantryId?: string): Promise<CrawlTarget[]> {
   const pantries = db.collection(COLLECTIONS.pantries);
   if (pantryId) {
     const target = toTarget(await pantries.doc(pantryId).get());
-    return target ? [target] : [];
+    return target && !target.pantry.claimed ? [target] : [];
   }
 
   const pageSize = limit + PAGE_MARGIN;
@@ -58,7 +60,7 @@ export async function selectPantries(db: Firestore, limit: number, pantryId?: st
     const snap = await query.get();
     for (const doc of snap.docs) {
       const target = toTarget(doc);
-      if (target) targets.push(target);
+      if (target && !target.pantry.claimed) targets.push(target);
       if (targets.length === limit) return targets;
     }
     if (snap.size < pageSize) return targets;
@@ -76,5 +78,5 @@ export async function allCrawlTargets(db: Firestore): Promise<CrawlTarget[]> {
   const withSite = snap.docs.map(toTarget).filter((t): t is CrawlTarget => t !== null);
   const perSite = new Map<string, number>();
   for (const t of withSite) perSite.set(siteOf(t.url), (perSite.get(siteOf(t.url)) ?? 0) + 1);
-  return withSite.filter((t) => perSite.get(siteOf(t.url)) === 1);
+  return withSite.filter((t) => perSite.get(siteOf(t.url)) === 1 && !t.pantry.claimed);
 }
