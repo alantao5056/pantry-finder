@@ -58,6 +58,14 @@ const toggleExpanded = (id: string) => {
   else expanded.value.add(id)
 }
 
+const expandable = ref(new Set<string>())
+const checkExpandable = (id: string, event: MouseEvent) => {
+  if (expanded.value.has(id)) return
+  const el = event.currentTarget as HTMLElement
+  if (el.scrollHeight > el.clientHeight) expandable.value.add(id)
+  else expandable.value.delete(id)
+}
+
 const updating = ref<string | null>(null)
 const setStatus = async (m: ContactMessageSummary, status: ContactMessageStatus) => {
   updating.value = m.id
@@ -111,6 +119,8 @@ const hasUnsentReply = (m: ContactMessageSummary) => m.replies.some((r) => !r.em
 const columns: TableColumn<ContactMessageSummary>[] = [
   { accessorKey: 'createdAt', header: 'When' },
   { accessorKey: 'userEmail', header: 'From' },
+  { accessorKey: 'category', header: 'Category' },
+  { accessorKey: 'subject', header: 'Subject' },
   { accessorKey: 'message', header: 'Message' },
   { id: 'actions', header: '' },
 ]
@@ -141,16 +151,22 @@ const columns: TableColumn<ContactMessageSummary>[] = [
           <div class="text-sm">{{ row.original.userName ?? '—' }}</div>
           <div class="text-xs text-(--ui-text-muted)">{{ row.original.userEmail }}</div>
         </template>
+        <template #category-cell="{ row }">
+          {{ CONTACT_CATEGORY_LABELS[row.original.category] }}
+        </template>
+        <template #subject-cell="{ row }">
+          <div class="min-w-32 max-w-60 font-medium whitespace-normal break-words">{{ row.original.subject }}</div>
+        </template>
         <template #message-cell="{ row }">
-          <div class="max-w-md">
-            <div class="text-xs text-(--ui-text-muted)">{{ CONTACT_CATEGORY_LABELS[row.original.category] }}</div>
-            <div class="font-medium">{{ row.original.subject }}</div>
-            <p
-              class="text-sm whitespace-pre-wrap break-words cursor-pointer"
-              :class="{ 'line-clamp-2': !expanded.has(row.original.id) }"
-              @click="toggleExpanded(row.original.id)"
-            >{{ row.original.message }}</p>
-          </div>
+          <p
+            class="min-w-60 max-w-md text-sm whitespace-pre-wrap break-words"
+            :class="{
+              'line-clamp-2': !expanded.has(row.original.id),
+              'cursor-pointer': expandable.has(row.original.id),
+            }"
+            @mouseenter="checkExpandable(row.original.id, $event)"
+            @click="toggleExpanded(row.original.id)"
+          >{{ row.original.message }}</p>
         </template>
         <template #actions-cell="{ row }">
           <div class="flex flex-col gap-1 w-fit ml-auto">
