@@ -50,6 +50,8 @@ router.get('/redis/entry', adminController.getRedisEntry.bind(adminController));
 router.delete('/redis/entry', adminController.deleteRedisEntry.bind(adminController));
 router.get('/contact-messages', adminController.listContactMessages.bind(adminController));
 router.patch('/contact-messages/:id', adminController.updateContactMessage.bind(adminController));
+router.post('/contact-messages/:id/replies', adminController.replyToContactMessage.bind(adminController));
+router.post('/contact-messages/:id/replies/:replyId/resend', adminController.resendContactReply.bind(adminController));
 router.delete('/contact-messages/:id', adminController.deleteContactMessage.bind(adminController));
 router.get('/app-config',adminController.getAppConfig.bind(adminController));
 router.put('/app-config', adminController.updateAppConfig.bind(adminController));

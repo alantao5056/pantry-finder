@@ -23,6 +23,7 @@ import type {
 } from '@pantry-finder/shared';
 import {
   CLAIM_LIST_FILTERS,
+  CONTACT_REPLY_MAX,
   DEFAULT_CRAWL_LIMIT,
   DEFAULT_LLM_PROVIDER,
   LLM_PROVIDERS,
@@ -724,6 +725,26 @@ export class AdminController {
       return;
     }
     res.json({ ok: true });
+  }
+
+  public async replyToContactMessage(req: AuthedRequest, res: Response): Promise<void> {
+    const raw = (req.body ?? {}).body;
+    const body = typeof raw === 'string' ? raw.trim() : '';
+    if (!body || body.length > CONTACT_REPLY_MAX) {
+      res.status(400).json({ error: `A reply of up to ${CONTACT_REPLY_MAX} characters is required.` });
+      return;
+    }
+    await this.handleReviewErrors(res, async () => {
+      res.json(await this.contactMessageService.reply(String(req.params.id), body, req.user!.sub));
+    });
+  }
+
+  public async resendContactReply(req: AuthedRequest, res: Response): Promise<void> {
+    await this.handleReviewErrors(res, async () => {
+      res.json(
+        await this.contactMessageService.resendReply(String(req.params.id), String(req.params.replyId), req.user!.sub),
+      );
+    });
   }
 
   public async deleteContactMessage(req: AuthedRequest, res: Response): Promise<void> {

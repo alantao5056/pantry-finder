@@ -97,8 +97,16 @@ const remove = async () => {
   }
 }
 
-const replyHref = (m: ContactMessageSummary) =>
-  `mailto:${m.userEmail}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`
+const replyTarget = ref<ContactMessageSummary | null>(null)
+const onReplyUpdated = (message: ContactMessageSummary) => {
+  if (replyTarget.value?.id === message.id) replyTarget.value = message
+  if (filter.value === 'new' && message.status === 'read') {
+    messages.value = messages.value.filter((x) => x.id !== message.id)
+  } else {
+    messages.value = messages.value.map((x) => (x.id === message.id ? message : x))
+  }
+}
+const hasUnsentReply = (m: ContactMessageSummary) => m.replies.some((r) => !r.emailedAt)
 
 const columns: TableColumn<ContactMessageSummary>[] = [
   { accessorKey: 'createdAt', header: 'When' },
@@ -123,7 +131,11 @@ const columns: TableColumn<ContactMessageSummary>[] = [
       <UTable :data="messages" :columns="columns" :loading="pending" empty="No messages.">
         <template #createdAt-cell="{ row }">
           <div class="whitespace-nowrap">{{ formatDateTime(row.original.createdAt) }}</div>
-          <UBadge v-if="row.original.status === 'new'" label="New" color="primary" variant="subtle" size="sm" />
+          <div class="flex gap-1">
+            <UBadge v-if="row.original.status === 'new'" label="New" color="primary" variant="subtle" size="sm" />
+            <UBadge v-if="hasUnsentReply(row.original)" label="Reply not sent" color="error" variant="subtle" size="sm" />
+            <UBadge v-else-if="row.original.replies.length" label="Replied" color="success" variant="subtle" size="sm" />
+          </div>
         </template>
         <template #userEmail-cell="{ row }">
           <div class="text-sm">{{ row.original.userName ?? '—' }}</div>
@@ -141,26 +153,26 @@ const columns: TableColumn<ContactMessageSummary>[] = [
           </div>
         </template>
         <template #actions-cell="{ row }">
-          <div class="flex justify-end gap-1">
+          <div class="flex flex-col gap-1 w-fit ml-auto">
             <UButton
               :label="row.original.status === 'new' ? 'Mark read' : 'Mark unread'"
+              :icon="row.original.status === 'new' ? 'i-lucide-mail-open' : 'i-lucide-mail'"
               size="xs"
               color="neutral"
-              variant="outline"
+              variant="ghost"
               :loading="updating === row.original.id"
               @click="setStatus(row.original, row.original.status === 'new' ? 'read' : 'new')"
             />
             <UButton
-              aria-label="Reply by email"
+              label="Reply"
               icon="i-lucide-reply"
               size="xs"
               color="neutral"
               variant="ghost"
-              :to="replyHref(row.original)"
-              external
+              @click="replyTarget = row.original"
             />
             <UButton
-              aria-label="Delete"
+              label="Delete"
               icon="i-lucide-trash-2"
               size="xs"
               color="error"
@@ -175,6 +187,8 @@ const columns: TableColumn<ContactMessageSummary>[] = [
     <div v-if="nextCursor" class="flex justify-center">
       <UButton label="Load more" color="neutral" variant="outline" :loading="loadingMore" @click="loadMore" />
     </div>
+
+    <ContactReplyModal v-model:message="replyTarget" @updated="onReplyUpdated" />
 
     <UModal v-model:open="deleteOpen" title="Delete message">
       <template #body>

@@ -13,6 +13,7 @@ export const CONTACT_CATEGORY_LABELS: Record<ContactCategory, string> = {
 
 export const CONTACT_SUBJECT_MAX = 200;
 export const CONTACT_MESSAGE_MAX = 2000;
+export const CONTACT_REPLY_MAX = 5000;
 
 export function isContactCategory(value: unknown): value is ContactCategory {
   return typeof value === 'string' && (CONTACT_CATEGORIES as readonly string[]).includes(value);
@@ -26,6 +27,15 @@ export interface SubmitContactRequest {
   message: string;
 }
 
+export interface ContactReply {
+  id: string;
+  body: string;
+  sentBy: string;
+  createdAt: string;
+  /** Absent until the email is sent. */
+  emailedAt?: string;
+}
+
 export interface ContactMessageSummary {
   id: string;
   category: ContactCategory;
@@ -37,6 +47,12 @@ export interface ContactMessageSummary {
   createdAt: string;
   readAt?: string;
   readBy?: string;
+  replies: ContactReply[];
+}
+
+export interface ContactReplyResponse {
+  message: ContactMessageSummary;
+  emailSent: boolean;
 }
 
 export interface ListContactMessagesResponse {

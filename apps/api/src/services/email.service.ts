@@ -4,7 +4,8 @@ import { Resend } from 'resend';
 import { ADMIN_URL, WEB_URL } from '../config/app-urls';
 
 const API_KEY = process.env.RESEND_API_KEY;
-const FROM = process.env.EMAIL_FROM || 'PantryFinder <noreply@pantryfinder.org>';
+const NOREPLY_EMAIL = 'PantryFinder <noreply@pantryfinder.org>';
+const SUPPORT_EMAIL = 'PantryFinder <support@pantryfinder.org>';
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 if (IS_PROD && !API_KEY) {
@@ -24,6 +25,7 @@ const verificationHtml = loadTemplate('verification.html');
 const passwordResetHtml = loadTemplate('password-reset.html');
 const pantryPublishedHtml = loadTemplate('pantry-published.html');
 const notificationHtml = loadTemplate('notification.html');
+const contactReplyHtml = loadTemplate('contact-reply.html');
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -38,9 +40,18 @@ function greetingFor(firstName: string): string {
   return firstName ? `Hi ${escapeHtml(firstName)},` : 'Hi,';
 }
 
-async function send(client: Resend, to: string, subject: string, html: string): Promise<void> {
+async function send(
+  client: Resend,
+  to: string,
+  subject: string,
+  html: string,
+  options: { replyTo?: string; idempotencyKey?: string } = {},
+): Promise<void> {
   // Resend generates the plain-text part from html.
-  const { error } = await client.emails.send({ from: FROM, to, subject, html });
+  const { error } = await client.emails.send(
+    { from: NOREPLY_EMAIL, to, subject, html, replyTo: options.replyTo },
+    { idempotencyKey: options.idempotencyKey },
+  );
   if (error) {
     throw new Error(`Resend send failed: ${error.message}`);
   }
@@ -85,6 +96,29 @@ export async function sendPantryPublishedEmail(
     contactLink: `${WEB_URL}/contact`,
   });
   await send(resend, to, 'Your pantry is now live on PantryFinder', html);
+}
+
+/** `replyId` keeps a retry from sending the same reply twice. */
+export async function sendContactReplyEmail(
+  to: string,
+  name: string,
+  replyId: string,
+  content: { subject: string; reply: string; original: string },
+): Promise<void> {
+  const subject = `Re: ${content.subject.replace(/\s+/g, ' ')}`;
+  if (!resend) {
+    console.log(`[email] "${subject}" for ${to}:\n${content.reply}`);
+    return;
+  }
+  const html = render(contactReplyHtml, {
+    greeting: greetingFor(name),
+    reply: escapeHtml(content.reply),
+    original: escapeHtml(content.original),
+  });
+  await send(resend, to, subject, html, {
+    replyTo: SUPPORT_EMAIL,
+    idempotencyKey: `contact-reply/${replyId}`,
+  });
 }
 
 interface Notification {
